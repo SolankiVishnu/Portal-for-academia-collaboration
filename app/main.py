@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.database import make_engine, make_session_factory
 from app.models import Base
@@ -42,6 +44,9 @@ def create_app(database_url: str = "sqlite:///./portal.db") -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(router)
+    static_dir = Path(__file__).resolve().parent / "static"
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
     return app
 
 

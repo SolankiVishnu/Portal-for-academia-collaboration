@@ -6,11 +6,19 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
-from app.matching import InternshipProfile, Match, StudentProfile, recommend
+from app.matching import (
+    InternshipProfile,
+    Match,
+    StudentProfile,
+    compute_student_skill_gap,
+    recommend,
+)
 from app.taxonomy import extract_degree, extract_major, extract_skills, extract_year
 
 GREETING = re.compile(r"^(hi|hello|hey|good morning|good evening)\b[.! ]*$", re.IGNORECASE)
 APPLY_TARGET = re.compile(r"\bapply\s+(?:to|for)\s+(.+)$", re.IGNORECASE)
+LIST_INTENTS = re.compile(r"\b(list|show|what|browse|all)\s+(are\s+)?(the\s+)?(internships|openings|roles|jobs)\b", re.IGNORECASE)
+SKILL_GAP_INTENTS = re.compile(r"\b(what\s+skills?\s+(should\s+i\s+learn|do\s+i\s+need|to\s+learn)|skill\s+gaps?|how\s+to\s+improve|skills\s+to\s+learn)\b", re.IGNORECASE)
 RESET_WORDS = {"reset", "start over", "start again"}
 
 
@@ -183,6 +191,40 @@ def converse(
             ),
             profile=profile_payload,
             matches=[],
+        )
+
+    if LIST_INTENTS.search(text):
+        lines = [f"Here are {len(internships)} active internship openings in Portal:"]
+        for idx, item in enumerate(internships, start=1):
+            skills_str = ", ".join(item.required_skills) if item.required_skills else "General"
+            lines.append(f"{idx}. {item.title} at {item.company} ({item.location or 'Remote'}) — Skills: {skills_str}")
+        lines.append("\nTell me your background or skills (e.g., '3rd year CSE skilled in Python and SQL') to get personalized recommendations, or say 'apply to <title>'.")
+        matches = recommend(profile, internships, limit=limit) if _has_signal(profile) else []
+        return ChatTurn(
+            session_id=session.id,
+            reply="\n".join(lines),
+            profile=profile_payload,
+            matches=matches,
+        )
+
+    if SKILL_GAP_INTENTS.search(text):
+        gap_info = compute_student_skill_gap(profile, internships, limit=5)
+        rec_skills = gap_info.get("recommended_skills", [])
+        if not rec_skills:
+            reply = "You already cover most key skills required across available internships! Add more project details or consider applying directly."
+        else:
+            lines = ["Here are the highest-impact skills you can learn to unlock more opportunities:"]
+            for idx, item in enumerate(rec_skills, start=1):
+                roles = ", ".join(item["internships"][:2])
+                lines.append(f"{idx}. {item['skill'].title()} — Required in {item['demand_count']} role(s) including {roles}.")
+            lines.append("\nPick any skill above to start preparing, or say 'apply to <title>' to submit an application.")
+            reply = "\n".join(lines)
+        matches = recommend(profile, internships, limit=limit) if _has_signal(profile) else []
+        return ChatTurn(
+            session_id=session.id,
+            reply=reply,
+            profile=profile_payload,
+            matches=matches,
         )
 
     if not _has_signal(profile):

@@ -23,7 +23,7 @@ class Student(Base):
     resume_text: Mapped[str] = mapped_column(Text, default="")
     coursework: Mapped[list] = mapped_column(JSON, default=list)
 
-    applications: Mapped[list[Application]] = relationship(back_populates="student")
+    applications: Mapped[list[Application]] = relationship(back_populates="student", cascade="all, delete-orphan")
 
 
 class Company(Base):
@@ -34,7 +34,7 @@ class Company(Base):
     industry: Mapped[str] = mapped_column(String(120), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
 
-    internships: Mapped[list[Internship]] = relationship(back_populates="company")
+    internships: Mapped[list[Internship]] = relationship(back_populates="company", cascade="all, delete-orphan")
 
 
 class Internship(Base):
@@ -53,7 +53,7 @@ class Internship(Base):
     openings: Mapped[int] = mapped_column(default=1)
 
     company: Mapped[Company] = relationship(back_populates="internships")
-    applications: Mapped[list[Application]] = relationship(back_populates="internship")
+    applications: Mapped[list[Application]] = relationship(back_populates="internship", cascade="all, delete-orphan")
 
     @property
     def company_name(self) -> str:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -24,6 +25,9 @@ class StudentProfile:
     coursework: list[str] = field(default_factory=list)
     interests: str = ""
     name: str = ""
+    id: int | None = None
+    email: str = ""
+    gpa: float | None = None
 
 
 @dataclass
@@ -229,3 +233,188 @@ def recommend(
     ]
     ranked.sort(key=lambda match: (-match.score, match.title))
     return ranked[:limit]
+
+
+@dataclass
+class CandidateMatch:
+    student_id: int
+    name: str
+    email: str
+    major: str
+    degree: str
+    year: int | None
+    gpa: float | None
+    score: float
+    skill_score: float
+    semantic_score: float
+    academic_score: float
+    matched_skills: list[str]
+    missing_skills: list[str]
+    reasons: list[str]
+
+    def to_dict(self) -> dict:
+        return {
+            "student_id": self.student_id,
+            "name": self.name,
+            "email": self.email,
+            "major": self.major,
+            "degree": self.degree,
+            "year": self.year,
+            "gpa": self.gpa,
+            "score": self.score,
+            "skill_score": self.skill_score,
+            "semantic_score": self.semantic_score,
+            "academic_score": self.academic_score,
+            "matched_skills": self.matched_skills,
+            "missing_skills": self.missing_skills,
+            "reasons": self.reasons,
+        }
+
+
+def recommend_candidates(
+    internship: InternshipProfile,
+    students: list[StudentProfile],
+    limit: int = 10,
+) -> list[CandidateMatch]:
+    """Score all students against a specific internship to find top talent."""
+    if not students or limit < 1:
+        return []
+    similarities = semantic_scores(
+        internship_document(internship),
+        [student_document(item) for item in students],
+    )
+    ranked: list[CandidateMatch] = []
+    for student, similarity in zip(students, similarities):
+        match = score_pair(student, internship, similarity)
+        ranked.append(
+            CandidateMatch(
+                student_id=student.id or 0,
+                name=student.name or "Anonymous",
+                email=student.email,
+                major=student.major or "",
+                degree=student.degree or "",
+                year=student.year,
+                gpa=student.gpa,
+                score=match.score,
+                skill_score=match.skill_score,
+                semantic_score=match.semantic_score,
+                academic_score=match.academic_score,
+                matched_skills=match.matched_skills,
+                missing_skills=match.missing_skills,
+                reasons=match.reasons,
+            )
+        )
+    ranked.sort(key=lambda item: (-item.score, item.name))
+    return ranked[:limit]
+
+
+def compute_skill_analytics(
+    students: list[StudentProfile],
+    internships: list[InternshipProfile],
+) -> dict:
+    """Analyze macro skill supply vs demand across academia and industry."""
+    demand_counts: Counter[str] = Counter()
+    major_demand: Counter[str] = Counter()
+    for item in internships:
+        for skill in item.required_skills:
+            if skill:
+                demand_counts[skill] += 1
+        for major in item.preferred_majors:
+            if major:
+                major_demand[major] += 1
+
+    supply_counts: Counter[str] = Counter()
+    student_majors: Counter[str] = Counter()
+    for item in students:
+        for skill in collected_skills(item):
+            if skill:
+                supply_counts[skill] += 1
+        if item.major:
+            student_majors[item.major] += 1
+
+    total_internships = len(internships)
+    total_students = len(students)
+
+    demand_list = [
+        {
+            "skill": skill,
+            "count": count,
+            "percentage": round(count / total_internships * 100, 1) if total_internships else 0.0,
+        }
+        for skill, count in demand_counts.most_common()
+    ]
+
+    supply_list = [
+        {
+            "skill": skill,
+            "count": count,
+            "percentage": round(count / total_students * 100, 1) if total_students else 0.0,
+        }
+        for skill, count in supply_counts.most_common()
+    ]
+
+    # Gaps: High demand but low supply
+    all_demand_skills = set(demand_counts.keys())
+    gaps = []
+    for skill in all_demand_skills:
+        d = demand_counts[skill]
+        s = supply_counts[skill]
+        gaps.append({
+            "skill": skill,
+            "demand": d,
+            "supply": s,
+            "gap": d - s,
+        })
+    gaps.sort(key=lambda x: (-x["gap"], -x["demand"], x["skill"]))
+
+    return {
+        "total_internships": total_internships,
+        "total_students": total_students,
+        "demand": demand_list,
+        "supply": supply_list,
+        "skill_gaps": gaps,
+        "top_majors_demanded": [
+            {"major": major, "count": count} for major, count in major_demand.most_common()
+        ],
+        "top_student_majors": [
+            {"major": major, "count": count} for major, count in student_majors.most_common()
+        ],
+    }
+
+
+def compute_student_skill_gap(
+    student: StudentProfile,
+    internships: list[InternshipProfile],
+    limit: int = 5,
+) -> dict:
+    """Identify which skills a specific student should learn next to maximize internship eligibility."""
+    cur_skills = set(collected_skills(student))
+    missing_skill_stats: dict[str, dict] = {}
+
+    for internship in internships:
+        required = [s for s in internship.required_skills if s]
+        for skill in required:
+            if skill not in cur_skills:
+                if skill not in missing_skill_stats:
+                    missing_skill_stats[skill] = {
+                        "skill": skill,
+                        "demand_count": 0,
+                        "internships": [],
+                        "potential_boost": 0.0,
+                    }
+                missing_skill_stats[skill]["demand_count"] += 1
+                missing_skill_stats[skill]["internships"].append(internship.title)
+                # Skill weight contribution
+                boost = SKILL_WEIGHT * (1.0 / len(required))
+                missing_skill_stats[skill]["potential_boost"] += boost
+
+    recommendations = list(missing_skill_stats.values())
+    for item in recommendations:
+        item["potential_boost"] = round(item["potential_boost"] / max(1, len(internships)), 4)
+    recommendations.sort(key=lambda x: (-x["demand_count"], -x["potential_boost"], x["skill"]))
+
+    return {
+        "student_id": student.id,
+        "current_skills": sorted(list(cur_skills)),
+        "recommended_skills": recommendations[:limit],
+    }

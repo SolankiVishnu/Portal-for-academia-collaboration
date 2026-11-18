@@ -61,6 +61,12 @@ class CompanyCreate(BaseModel):
     website: str = ""
 
 
+class CompanyUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    industry: str | None = None
+    website: str | None = None
+
+
 class CompanyOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -81,6 +87,18 @@ class InternshipCreate(BaseModel):
     stipend: str = ""
     duration_weeks: int = Field(default=8, ge=1, le=52)
     openings: int = Field(default=1, ge=1)
+
+
+class InternshipUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    location: str | None = None
+    required_skills: list[str] | None = None
+    preferred_majors: list[str] | None = None
+    min_year: int | None = Field(default=None, ge=1, le=8)
+    stipend: str | None = None
+    duration_weeks: int | None = Field(default=None, ge=1, le=52)
+    openings: int | None = Field(default=None, ge=1)
 
 
 class InternshipOut(BaseModel):
@@ -175,3 +193,77 @@ class ChatResponse(BaseModel):
     profile: ProfileOut
     recommendations: list[RecommendationOut]
     application: ApplicationOut | None = None
+
+
+class CandidateMatchOut(BaseModel):
+    student_id: int
+    name: str
+    email: str
+    major: str
+    degree: str
+    year: int | None
+    gpa: float | None
+    score: float
+    skill_score: float
+    semantic_score: float
+    academic_score: float
+    matched_skills: list[str]
+    missing_skills: list[str]
+    reasons: list[str]
+
+
+class SkillExtractionRequest(BaseModel):
+    text: str = Field(min_length=1)
+
+
+class SkillExtractionResponse(BaseModel):
+    skills: list[str]
+    major: str | None = None
+    degree: str | None = None
+    year: int | None = None
+
+
+class ResumeUploadRequest(BaseModel):
+    resume_text: str = Field(min_length=1)
+    auto_update_profile: bool = True
+
+
+class SkillDemandItem(BaseModel):
+    skill: str
+    count: int
+    percentage: float
+
+
+class SkillGapItem(BaseModel):
+    skill: str
+    demand: int
+    supply: int
+    gap: int
+
+
+class MajorCountItem(BaseModel):
+    major: str
+    count: int
+
+
+class SkillAnalyticsOut(BaseModel):
+    total_internships: int
+    total_students: int
+    demand: list[SkillDemandItem]
+    supply: list[SkillDemandItem]
+    skill_gaps: list[SkillGapItem]
+    top_majors_demanded: list[MajorCountItem]
+    top_student_majors: list[MajorCountItem]
+
+
+class RecommendedSkillItem(BaseModel):
+    skill: str
+    demand_count: int
+    internships: list[str]
+    potential_boost: float
+
+
+class StudentSkillGapOut(BaseModel):
+    student_id: int | None
+    current_skills: list[str]
+    recommended_skills: list[RecommendedSkillItem]
