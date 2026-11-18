@@ -46,6 +46,47 @@
       flex-direction: column;
     }
 
+    /* Top banner */
+    .env-banner {
+      background: linear-gradient(90deg, #312e81 0%, #1e1b4b 100%);
+      color: #e0e7ff;
+      font-size: 0.78rem;
+      padding: 0.45rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .env-banner-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .status-dot.demo { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .env-btn {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 0.2rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.72rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .env-btn:hover { background: rgba(255, 255, 255, 0.25); }
+
     /* Header */
     header {
       background: #ffffff;
@@ -156,13 +197,8 @@
       transition: all 0.2s ease;
       white-space: nowrap;
     }
-    .nav-tab-btn:hover {
-      color: var(--primary);
-    }
-    .nav-tab-btn.active {
-      color: var(--primary);
-      border-bottom-color: var(--primary);
-    }
+    .nav-tab-btn:hover { color: var(--primary); }
+    .nav-tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
 
     /* Main Container */
     main {
@@ -220,51 +256,16 @@
       border: 1px solid transparent;
       text-decoration: none;
     }
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-    .btn-primary:hover {
-      background: var(--primary-hover);
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-    }
-    .btn-secondary {
-      background: #ffffff;
-      border-color: var(--card-border);
-      color: var(--text-main);
-    }
-    .btn-secondary:hover {
-      background: #f8fafc;
-      border-color: #cbd5e1;
-    }
-    .btn-sm {
-      padding: 0.35rem 0.75rem;
-      font-size: 0.78rem;
-    }
-    .btn-accent {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-accent:hover {
-      background: #059669;
-    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); }
+    .btn-secondary { background: #ffffff; border-color: var(--card-border); color: var(--text-main); }
+    .btn-secondary:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.78rem; }
 
     /* Layout Grids */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1.5rem;
-    }
-    .grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 1.25rem;
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; }
     @media (max-width: 960px) {
       .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
     }
@@ -274,7 +275,7 @@
       display: grid;
       grid-template-columns: 1fr 340px;
       gap: 1.5rem;
-      height: calc(100vh - 220px);
+      height: calc(100vh - 240px);
       min-height: 580px;
     }
     @media (max-width: 960px) {
@@ -299,15 +300,8 @@
       gap: 1.25rem;
       background: #fdfdfd;
     }
-    .message-row {
-      display: flex;
-      gap: 0.85rem;
-      max-width: 88%;
-    }
-    .message-row.user {
-      align-self: flex-end;
-      flex-direction: row-reverse;
-    }
+    .message-row { display: flex; gap: 0.85rem; max-width: 88%; }
+    .message-row.user { align-self: flex-end; flex-direction: row-reverse; }
     .message-avatar {
       width: 36px;
       height: 36px;
@@ -319,30 +313,16 @@
       font-weight: 700;
       flex-shrink: 0;
     }
-    .message-row.ai .message-avatar {
-      background: var(--primary);
-      color: #fff;
-    }
-    .message-row.user .message-avatar {
-      background: #e2e8f0;
-      color: #334155;
-    }
+    .message-row.ai .message-avatar { background: var(--primary); color: #fff; }
+    .message-row.user .message-avatar { background: #e2e8f0; color: #334155; }
     .message-bubble {
       padding: 0.95rem 1.15rem;
       border-radius: var(--radius-md);
       font-size: 0.92rem;
       line-height: 1.55;
     }
-    .message-row.ai .message-bubble {
-      background: #ffffff;
-      border: 1px solid var(--card-border);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-    }
-    .message-row.user .message-bubble {
-      background: var(--primary);
-      color: #ffffff;
-      border-bottom-right-radius: 4px;
-    }
+    .message-row.ai .message-bubble { background: #ffffff; border: 1px solid var(--card-border); box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+    .message-row.user .message-bubble { background: var(--primary); color: #ffffff; border-bottom-right-radius: 4px; }
     .match-card {
       margin-top: 0.85rem;
       padding: 1rem;
@@ -353,22 +333,9 @@
       flex-direction: column;
       gap: 0.65rem;
     }
-    .match-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem;
-    }
-    .match-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-      color: #1e1b4b;
-    }
-    .match-company {
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
+    .match-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+    .match-title { font-weight: 700; font-size: 0.95rem; color: #1e1b4b; }
+    .match-company { font-size: 0.82rem; color: var(--text-muted); font-weight: 500; }
     .match-score-badge {
       font-size: 0.78rem;
       font-weight: 800;
@@ -389,27 +356,10 @@
       border-radius: var(--radius-sm);
       border: 1px solid #e2e8f0;
     }
-    .match-skills-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-    }
-    .skill-tag {
-      font-size: 0.72rem;
-      padding: 0.15rem 0.5rem;
-      border-radius: 6px;
-      font-weight: 600;
-    }
-    .skill-tag.matched {
-      background: #dcfce7;
-      color: #166534;
-      border: 1px solid #bbf7d0;
-    }
-    .skill-tag.missing {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
-    }
+    .match-skills-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .skill-tag { font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 600; }
+    .skill-tag.matched { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .skill-tag.missing { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
 
     .chat-quick-actions {
       padding: 0.65rem 1rem;
@@ -431,11 +381,7 @@
       white-space: nowrap;
       transition: all 0.15s;
     }
-    .quick-chip:hover {
-      background: var(--primary-light);
-      color: var(--primary-text);
-      border-color: #c7d2fe;
-    }
+    .quick-chip:hover { background: var(--primary-light); color: var(--primary-text); border-color: #c7d2fe; }
 
     .chat-input-bar {
       padding: 0.85rem 1.25rem;
@@ -454,58 +400,20 @@
       outline: none;
       transition: border 0.2s;
     }
-    .chat-input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
-    }
+    .chat-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
 
     /* Side Panel */
-    .side-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-    .profile-summary-box {
-      background: #ffffff;
-      border: 1px solid var(--card-border);
-      border-radius: var(--radius-lg);
-      padding: 1.25rem;
-    }
-    .profile-summary-box h3 {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: #1e1b4b;
-      margin-bottom: 0.75rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .summary-item {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      padding: 0.4rem 0;
-      border-bottom: 1px solid #f1f5f9;
-    }
+    .side-panel { display: flex; flex-direction: column; gap: 1.25rem; }
+    .profile-summary-box { background: #ffffff; border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 1.25rem; }
+    .profile-summary-box h3 { font-size: 0.92rem; font-weight: 700; color: #1e1b4b; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+    .summary-item { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 0.4rem 0; border-bottom: 1px solid #f1f5f9; }
     .summary-item:last-child { border-bottom: none; }
     .summary-label { color: var(--text-muted); }
     .summary-val { font-weight: 600; color: #1e293b; }
 
     /* Internships Explorer */
-    .explorer-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1.5rem;
-    }
-    .filter-group {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    .explorer-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .filter-group { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
     .search-input {
       border: 1px solid var(--card-border);
       border-radius: var(--radius-md);
@@ -539,32 +447,10 @@
       gap: 1rem;
       transition: transform 0.15s, box-shadow 0.15s;
     }
-    .internship-card:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-md);
-    }
-    .internship-card-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #1e1b4b;
-    }
-    .internship-card-company {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .internship-meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-size: 0.8rem;
-      color: #475569;
-    }
-    .internship-meta-item {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
+    .internship-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .internship-card-title { font-size: 1.05rem; font-weight: 700; color: #1e1b4b; }
+    .internship-meta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8rem; color: #475569; }
+    .internship-meta-item { display: flex; align-items: center; gap: 0.35rem; }
 
     /* Analytics Section */
     .stat-card {
@@ -576,64 +462,19 @@
       flex-direction: column;
       gap: 0.35rem;
     }
-    .stat-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .stat-value {
-      font-size: 1.85rem;
-      font-weight: 800;
-      color: #1e1b4b;
-    }
-    .stat-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
+    .stat-title { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.85rem; font-weight: 800; color: #1e1b4b; }
+    .stat-sub { font-size: 0.78rem; color: var(--text-muted); }
 
-    .bar-chart-container {
-      display: flex;
-      flex-direction: column;
-      gap: 0.85rem;
-      margin-top: 1rem;
-    }
-    .bar-row {
-      display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
-    }
-    .bar-label-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-    .bar-track {
-      height: 10px;
-      background: #f1f5f9;
-      border-radius: 9999px;
-      overflow: hidden;
-      display: flex;
-    }
-    .bar-fill-demand {
-      background: var(--primary);
-      height: 100%;
-      border-radius: 9999px;
-    }
-    .bar-fill-supply {
-      background: var(--accent);
-      height: 100%;
-      border-radius: 9999px;
-    }
+    .bar-chart-container { display: flex; flex-direction: column; gap: 0.85rem; margin-top: 1rem; }
+    .bar-row { display: flex; flex-direction: column; gap: 0.3rem; }
+    .bar-label-row { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 600; }
+    .bar-track { height: 10px; background: #f1f5f9; border-radius: 9999px; overflow: hidden; display: flex; }
+    .bar-fill-demand { background: var(--primary); height: 100%; border-radius: 9999px; }
+    .bar-fill-supply { background: var(--accent); height: 100%; border-radius: 9999px; }
 
     /* ATS Table */
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     .data-table th {
       text-align: left;
       padding: 0.75rem 1rem;
@@ -644,27 +485,12 @@
       letter-spacing: 0.04em;
       border-bottom: 2px solid var(--card-border);
     }
-    .data-table td {
-      padding: 0.85rem 1rem;
-      border-bottom: 1px solid var(--card-border);
-      color: #334155;
-    }
-    .data-table tr:hover td {
-      background: #f8fafc;
-    }
+    .data-table td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--card-border); color: #334155; }
+    .data-table tr:hover td { background: #f8fafc; }
 
     /* Forms */
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      margin-bottom: 1rem;
-    }
-    .form-label {
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #334155;
-    }
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+    .form-label { font-size: 0.82rem; font-weight: 700; color: #334155; }
     .form-input, .form-textarea, .form-select {
       border: 1px solid var(--card-border);
       border-radius: var(--radius-md);
@@ -674,12 +500,10 @@
       outline: none;
       background: #ffffff;
     }
-    .form-input:focus, .form-textarea:focus, .form-select:focus {
-      border-color: var(--primary);
-    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--primary); }
     .form-textarea { resize: vertical; min-height: 85px; }
 
-    /* Toast Notification */
+    /* Toast */
     #toast {
       position: fixed;
       bottom: 1.5rem;
@@ -699,10 +523,7 @@
       align-items: center;
       gap: 0.5rem;
     }
-    #toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
+    #toast.show { transform: translateY(0); opacity: 1; }
 
     /* Modal */
     .modal-backdrop {
@@ -730,16 +551,24 @@
       flex-direction: column;
       gap: 1.25rem;
     }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
     .modal-header h2 { font-size: 1.2rem; font-weight: 800; color: #1e1b4b; }
     .modal-close { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--text-muted); }
   </style>
 </head>
 <body>
+
+  <!-- Top Environment Banner -->
+  <div class="env-banner">
+    <div class="env-banner-status">
+      <span id="envStatusDot" class="status-dot demo"></span>
+      <span id="envStatusText">Interactive Demo Mode (GitHub Pages)</span>
+    </div>
+    <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <button class="env-btn" onclick="openApiConfigModal()">⚙️ API Connection</button>
+      <a href="https://github.com/SolankiVishnu/Portal-for-academia-collaboration" target="_blank" class="env-btn">GitHub Repo</a>
+    </div>
+  </div>
 
   <!-- Top Header -->
   <header>
@@ -755,11 +584,9 @@
       <div class="header-actions">
         <div class="student-badge-wrap">
           <span class="student-badge-label">Active Student:</span>
-          <select id="studentSelector" class="student-select" onchange="switchStudent(this.value)">
-            <!-- Populated dynamically -->
-          </select>
+          <select id="studentSelector" class="student-select" onchange="switchStudent(this.value)"></select>
         </div>
-        <a href="/docs" target="_blank" class="btn btn-secondary btn-sm">
+        <a href="/docs" target="_blank" id="docsLink" class="btn btn-secondary btn-sm">
           <span>API Docs</span>
         </a>
       </div>
@@ -890,9 +717,7 @@
         </div>
       </div>
 
-      <div id="internshipsGrid" class="grid-3">
-        <!-- Rendered dynamically -->
-      </div>
+      <div id="internshipsGrid" class="grid-3"></div>
     </div>
 
     <!-- TAB 3: Analytics & Skill Gap -->
@@ -906,7 +731,7 @@
         <div class="stat-card">
           <span class="stat-title">Total Applications</span>
           <span id="statTotalApps" class="stat-value">0</span>
-          <span class="stat-sub">Across all student profiles</span>
+          <span class="stat-sub">Across student profiles</span>
         </div>
         <div class="stat-card">
           <span class="stat-title">Placed Students</span>
@@ -933,9 +758,7 @@
           <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;">
             Application progression from submission to placement offer.
           </p>
-          <div id="funnelBars" class="bar-chart-container">
-            <!-- Dynamically populated -->
-          </div>
+          <div id="funnelBars" class="bar-chart-container"></div>
         </div>
 
         <div class="card">
@@ -945,9 +768,7 @@
           <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;">
             Compare industry demand (<span style="color: var(--primary); font-weight: 700;">Blue</span>) against student skills (<span style="color: var(--accent); font-weight: 700;">Green</span>).
           </p>
-          <div id="skillGapBars" class="bar-chart-container">
-            <!-- Dynamically populated -->
-          </div>
+          <div id="skillGapBars" class="bar-chart-container"></div>
         </div>
       </div>
 
@@ -958,9 +779,7 @@
         <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1rem;">
           Recommended skills for <strong id="advisorStudentName">current student</strong> to unlock more internship openings:
         </p>
-        <div id="studentSkillRecommendations" class="grid-3">
-          <!-- Dynamically populated -->
-        </div>
+        <div id="studentSkillRecommendations" class="grid-3"></div>
       </div>
     </div>
 
@@ -982,13 +801,10 @@
           <h3 style="font-size: 1.05rem; font-weight: 800; color: #1e1b4b;">
             Select Internship to Manage & Find Candidates:
           </h3>
-          <select id="atsInternshipSelect" class="select-filter" style="min-width: 300px;" onchange="loadAtsForInternship(this.value)">
-            <!-- Populated dynamically -->
-          </select>
+          <select id="atsInternshipSelect" class="select-filter" style="min-width: 300px;" onchange="loadAtsForInternship(this.value)"></select>
         </div>
 
         <div class="grid-2">
-          <!-- Left: Applications for this role -->
           <div>
             <h4 style="font-size: 0.95rem; font-weight: 700; color: #334155; margin-bottom: 0.75rem;">
               📥 Received Applications (<span id="atsAppCount">0</span>)
@@ -1002,23 +818,16 @@
                     <th>Action</th>
                   </tr>
                 </thead>
-                <tbody id="atsApplicationsTable">
-                  <tr><td colspan="3" style="text-align: center; color: var(--text-muted);">Select an internship above</td></tr>
-                </tbody>
+                <tbody id="atsApplicationsTable"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Right: Reverse Matching Candidate Search -->
           <div>
             <h4 style="font-size: 0.95rem; font-weight: 700; color: #334155; margin-bottom: 0.75rem;">
               🔍 Reverse Match: Top Talent in Database
             </h4>
-            <div id="atsCandidateList" style="display: flex; flex-direction: column; gap: 0.75rem;">
-              <div style="padding: 1rem; background: #f8fafc; border-radius: var(--radius-md); text-align: center; color: var(--text-muted);">
-                Select an internship to view top ranked students.
-              </div>
-            </div>
+            <div id="atsCandidateList" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
           </div>
         </div>
       </div>
@@ -1027,11 +836,8 @@
     <!-- TAB 5: Student Profile & Applications Tracker -->
     <div id="profileTab" class="tab-content">
       <div class="grid-2">
-        <!-- Edit Profile -->
         <div class="card">
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: #1e1b4b; margin-bottom: 0.25rem;">
-            Student Profile Details
-          </h3>
+          <h3 style="font-size: 1.1rem; font-weight: 800; color: #1e1b4b; margin-bottom: 0.25rem;">Student Profile Details</h3>
           <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.25rem;">
             Update skills and academic background to improve match accuracy.
           </p>
@@ -1090,7 +896,6 @@
           </form>
         </div>
 
-        <!-- My Applications Tracker -->
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
             <h3 style="font-size: 1.1rem; font-weight: 800; color: #1e1b4b;">My Submitted Applications</h3>
@@ -1110,9 +915,7 @@
                   <th>Note</th>
                 </tr>
               </thead>
-              <tbody id="myApplicationsTable">
-                <!-- Rendered dynamically -->
-              </tbody>
+              <tbody id="myApplicationsTable"></tbody>
             </table>
           </div>
         </div>
@@ -1171,7 +974,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Description</label>
-          <textarea id="newIntDesc" class="form-textarea" placeholder="Detail the role responsibilities and requirements..."></textarea>
+          <textarea id="newIntDesc" class="form-textarea" placeholder="Detail the role responsibilities..."></textarea>
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
           <button type="button" class="btn btn-secondary" onclick="closeModal('newInternshipModal')">Cancel</button>
@@ -1209,6 +1012,30 @@
     </div>
   </div>
 
+  <!-- Modal: API Configuration -->
+  <div id="apiConfigModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>API Backend Connection</h2>
+        <button class="modal-close" onclick="closeModal('apiConfigModal')">&times;</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">
+        Portal can run entirely in <strong>Interactive Demo Mode</strong> on GitHub Pages, or connect to your deployed FastAPI backend (e.g. on Render, Railway, or localhost).
+      </p>
+      <div class="form-group" style="margin-top: 0.5rem;">
+        <label class="form-label">FastAPI Backend URL</label>
+        <input id="apiBaseInput" type="url" class="form-input" placeholder="e.g. http://127.0.0.1:8000 or https://your-app.onrender.com">
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="resetToDemoMode()">Reset to Demo Mode</button>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('apiConfigModal')">Close</button>
+          <button type="button" class="btn btn-primary" onclick="saveApiUrl()">Save & Connect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast">
     <span id="toastMsg">Notification message</span>
@@ -1216,13 +1043,511 @@
 
   <!-- Main JavaScript App -->
   <script>
+    // --- Seed Data & Client-Side Engine for GitHub Pages ---
+    const SEED_COMPANIES = [
+      { id: 1, name: "Northline Labs", industry: "Software", website: "https://northline.example" },
+      { id: 2, name: "Lexora", industry: "Artificial intelligence", website: "https://lexora.example" },
+      { id: 3, name: "Helios Capital", industry: "Financial services", website: "https://helios.example" },
+      { id: 4, name: "Voltgrid", industry: "Electronics", website: "https://voltgrid.example" },
+      { id: 5, name: "Forge & Co", industry: "Manufacturing", website: "https://forge.example" }
+    ];
+
+    const SEED_INTERNSHIPS = [
+      {
+        id: 1,
+        company_id: 1,
+        company_name: "Northline Labs",
+        title: "Data Science Intern",
+        location: "Bengaluru",
+        stipend: "₹30,000 / month",
+        duration_weeks: 12,
+        openings: 3,
+        min_year: 2,
+        required_skills: ["python", "sql", "machine learning", "pandas"],
+        preferred_majors: ["Computer Science and Engineering", "Information Technology", "Data Science"],
+        description: "Analyze operational data with Python, pandas, and SQL, and help evaluate machine learning features for demand forecasts. Work on placement analytics datasets."
+      },
+      {
+        id: 2,
+        company_id: 1,
+        company_name: "Northline Labs",
+        title: "Backend Engineering Intern",
+        location: "Bengaluru",
+        stipend: "₹28,000 / month",
+        duration_weeks: 12,
+        openings: 2,
+        min_year: 2,
+        required_skills: ["python", "fastapi", "sql", "git"],
+        preferred_majors: ["Computer Science and Engineering", "Information Technology", "Computer Applications"],
+        description: "Build internal APIs with Python and FastAPI, write SQL queries, and use Git in code review for campus hiring services."
+      },
+      {
+        id: 3,
+        company_id: 1,
+        company_name: "Northline Labs",
+        title: "Frontend Engineering Intern",
+        location: "Remote",
+        stipend: "₹25,000 / month",
+        duration_weeks: 8,
+        openings: 2,
+        min_year: 2,
+        required_skills: ["javascript", "react", "html", "css"],
+        preferred_majors: ["Computer Science and Engineering", "Information Technology", "Computer Applications"],
+        description: "Implement accessible React screens in JavaScript, HTML, and CSS for the campus hiring portal."
+      },
+      {
+        id: 4,
+        company_id: 2,
+        company_name: "Lexora",
+        title: "NLP Research Intern",
+        location: "Bengaluru",
+        stipend: "₹35,000 / month",
+        duration_weeks: 12,
+        openings: 1,
+        min_year: 3,
+        required_skills: ["python", "natural language processing", "machine learning"],
+        preferred_majors: ["Computer Science and Engineering", "Data Science", "Information Technology"],
+        description: "Prototype retrieval and classification features with Python, machine learning, and natural language processing."
+      },
+      {
+        id: 5,
+        company_id: 3,
+        company_name: "Helios Capital",
+        title: "Finance Analyst Intern",
+        location: "Mumbai",
+        stipend: "₹22,000 / month",
+        duration_weeks: 8,
+        openings: 2,
+        min_year: 2,
+        required_skills: ["excel", "financial modeling", "accounting"],
+        preferred_majors: ["Commerce", "Economics", "Business Administration"],
+        description: "Support research desk with Excel models, financial modeling, and basic accounting checks on portfolio companies."
+      },
+      {
+        id: 6,
+        company_id: 4,
+        company_name: "Voltgrid",
+        title: "Embedded Systems Intern",
+        location: "Hyderabad",
+        stipend: "₹24,000 / month",
+        duration_weeks: 12,
+        openings: 2,
+        min_year: 3,
+        required_skills: ["c", "embedded systems", "microcontrollers"],
+        preferred_majors: ["Electronics and Communication Engineering", "Electrical and Electronics Engineering"],
+        description: "Write C firmware for microcontrollers and help test embedded systems in the lab."
+      },
+      {
+        id: 7,
+        company_id: 5,
+        company_name: "Forge & Co",
+        title: "Mechanical Design Intern",
+        location: "Pune",
+        stipend: "₹18,000 / month",
+        duration_weeks: 8,
+        openings: 2,
+        min_year: 2,
+        required_skills: ["cad", "solidworks"],
+        preferred_majors: ["Mechanical Engineering"],
+        description: "Prepare CAD models in SolidWorks for shop-floor manufacturing changes."
+      }
+    ];
+
+    const SEED_STUDENTS = [
+      {
+        id: 1,
+        name: "Ananya Rao",
+        email: "ananya.rao@example.edu",
+        major: "Computer Science and Engineering",
+        degree: "B.Tech",
+        year: 3,
+        gpa: 8.6,
+        skills: ["python", "sql", "machine learning", "pandas"],
+        coursework: ["Database Systems", "Machine Learning"],
+        resume_text: "Built a student performance dashboard in Python and pandas. Cleaned placement survey data with SQL and trained ML models."
+      },
+      {
+        id: 2,
+        name: "Rohan Iyer",
+        email: "rohan.iyer@example.edu",
+        major: "Electronics and Communication Engineering",
+        degree: "B.Tech",
+        year: 4,
+        gpa: 8.1,
+        skills: ["c", "embedded systems", "microcontrollers"],
+        coursework: ["Embedded Systems", "Digital Electronics"],
+        resume_text: "Programmed microcontrollers in C for a sensor node and tested embedded systems firmware with the robotics club."
+      },
+      {
+        id: 3,
+        name: "Meera Shah",
+        email: "meera.shah@example.edu",
+        major: "Commerce",
+        degree: "B.Com",
+        year: 2,
+        gpa: 8.4,
+        skills: ["excel", "financial modeling", "accounting"],
+        coursework: ["Cost Accounting", "Financial Management"],
+        resume_text: "Prepared financial models in Excel for college investment club and supported monthly accounting closes."
+      }
+    ];
+
+    const SEED_APPLICATIONS = [
+      { id: 1, student_id: 1, internship_id: 1, internship_title: "Data Science Intern", company_name: "Northline Labs", status: "shortlisted", note: "Passed initial technical screening" }
+    ];
+
+    // Client state storage (persists in localStorage when running client-side)
+    let localDB = {
+      companies: JSON.parse(localStorage.getItem('portal_companies') || JSON.stringify(SEED_COMPANIES)),
+      internships: JSON.parse(localStorage.getItem('portal_internships') || JSON.stringify(SEED_INTERNSHIPS)),
+      students: JSON.parse(localStorage.getItem('portal_students') || JSON.stringify(SEED_STUDENTS)),
+      applications: JSON.parse(localStorage.getItem('portal_applications') || JSON.stringify(SEED_APPLICATIONS)),
+    };
+
+    function persistLocal() {
+      localStorage.setItem('portal_companies', JSON.stringify(localDB.companies));
+      localStorage.setItem('portal_internships', JSON.stringify(localDB.internships));
+      localStorage.setItem('portal_students', JSON.stringify(localDB.students));
+      localStorage.setItem('portal_applications', JSON.stringify(localDB.applications));
+    }
+
+    // Matching Algorithm in JS (identical formula to Python)
+    function scoreStudentInternship(student, internship) {
+      const studentSkills = (student.skills || []).map(s => s.toLowerCase());
+      const reqSkills = (internship.required_skills || []).map(s => s.toLowerCase());
+      const matched = reqSkills.filter(s => studentSkills.includes(s));
+      const missing = reqSkills.filter(s => !studentSkills.includes(s));
+      const skillScore = reqSkills.length ? (matched.length / reqSkills.length) : 0.5;
+
+      // Academic fit
+      const prefMajors = (internship.preferred_majors || []).map(m => m.toLowerCase());
+      const sMajor = (student.major || "").toLowerCase();
+      let majorScore = 0.45;
+      if (prefMajors.length) {
+        if (prefMajors.some(m => sMajor.includes(m) || m.includes(sMajor))) majorScore = 1.0;
+        else if (sMajor.includes("computer") || sMajor.includes("information") || sMajor.includes("tech")) majorScore = 0.7;
+        else majorScore = 0.2;
+      }
+      let yearScore = 0.7;
+      if (internship.min_year && student.year) {
+        yearScore = (student.year >= internship.min_year) ? 1.0 : 0.3;
+      }
+      const academicScore = (0.75 * majorScore) + (0.25 * yearScore);
+
+      // Semantic score heuristic
+      let overlapCount = 0;
+      const descWords = (internship.description + " " + internship.title).toLowerCase().split(/\W+/);
+      const studentWords = ((student.resume_text || "") + " " + (student.skills || []).join(" ")).toLowerCase().split(/\W+/);
+      studentWords.forEach(w => { if (w.length > 3 && descWords.includes(w)) overlapCount++; });
+      const semanticScore = Math.min(1.0, overlapCount / 12);
+
+      const score = (0.60 * skillScore) + (0.25 * semanticScore) + (0.15 * academicScore);
+
+      const reasons = [];
+      if (matched.length) reasons.push(`Covers ${matched.length} of ${reqSkills.length} required skills: ${matched.join(", ")}.`);
+      if (missing.length) reasons.push(`Still missing: ${missing.join(", ")}.`);
+      if (academicScore >= 0.8) reasons.push(`${student.major} lines up with preferred majors.`);
+
+      return {
+        internship_id: internship.id,
+        title: internship.title,
+        company: internship.company_name,
+        location: internship.location,
+        stipend: internship.stipend,
+        score: Math.round(score * 1000) / 1000,
+        skill_score: Math.round(skillScore * 1000) / 1000,
+        semantic_score: Math.round(semanticScore * 1000) / 1000,
+        academic_score: Math.round(academicScore * 1000) / 1000,
+        matched_skills: matched,
+        missing_skills: missing,
+        reasons: reasons
+      };
+    }
+
+    // Unified API Layer
+    let isLiveBackend = false;
+    let apiBase = localStorage.getItem('PORTAL_API_URL') || '';
+
+    async function checkApiBackend() {
+      try {
+        const url = (apiBase || '') + '/health';
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2000);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeout);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 'ok') {
+            isLiveBackend = true;
+            updateStatusBadge(true);
+            return;
+          }
+        }
+      } catch (e) {}
+      isLiveBackend = false;
+      updateStatusBadge(false);
+    }
+
+    function updateStatusBadge(isLive) {
+      const dot = document.getElementById('envStatusDot');
+      const text = document.getElementById('envStatusText');
+      if (isLive) {
+        dot.className = 'status-dot';
+        text.innerText = `Connected to FastAPI Backend (${apiBase || 'Local'})`;
+      } else {
+        dot.className = 'status-dot demo';
+        text.innerText = 'Interactive Demo Mode (GitHub Pages / Client-Side)';
+      }
+    }
+
+    async function apiRequest(endpoint, options = {}) {
+      if (isLiveBackend) {
+        try {
+          const res = await fetch((apiBase || '') + endpoint, options);
+          if (res.ok || res.status === 409) return res;
+        } catch (e) {
+          console.warn('API call failed, falling back to local client state:', e);
+        }
+      }
+
+      // Client-Side Mock Fallback
+      return mockApiHandler(endpoint, options);
+    }
+
+    function mockApiHandler(endpoint, options) {
+      const method = (options.method || 'GET').toUpperCase();
+      const body = options.body ? JSON.parse(options.body) : {};
+
+      // Students
+      if (endpoint === '/students' && method === 'GET') {
+        return { ok: true, json: async () => localDB.students };
+      }
+      if (endpoint === '/students' && method === 'POST') {
+        const s = {
+          id: Date.now(),
+          name: body.name,
+          email: body.email,
+          major: body.major || 'Computer Science and Engineering',
+          degree: body.degree || 'B.Tech',
+          year: body.year || 3,
+          gpa: body.gpa || 8.0,
+          skills: body.skills || [],
+          coursework: body.coursework || [],
+          resume_text: body.resume_text || ''
+        };
+        localDB.students.push(s);
+        persistLocal();
+        return { ok: true, json: async () => s };
+      }
+      if (endpoint.startsWith('/students/') && endpoint.endsWith('/recommendations')) {
+        const id = parseInt(endpoint.split('/')[2]);
+        const s = localDB.students.find(x => x.id === id) || localDB.students[0];
+        const recs = localDB.internships.map(i => scoreStudentInternship(s, i));
+        recs.sort((a, b) => b.score - a.score);
+        return { ok: true, json: async () => recs.slice(0, 5) };
+      }
+      if (endpoint.startsWith('/students/') && endpoint.endsWith('/skill-gap')) {
+        const id = parseInt(endpoint.split('/')[2]);
+        const s = localDB.students.find(x => x.id === id) || localDB.students[0];
+        const sSkills = (s.skills || []).map(x => x.toLowerCase());
+        const missingCounts = {};
+        localDB.internships.forEach(item => {
+          (item.required_skills || []).forEach(sk => {
+            if (!sSkills.includes(sk.toLowerCase())) {
+              if (!missingCounts[sk]) missingCounts[sk] = { skill: sk, demand_count: 0, internships: [], potential_boost: 0.15 };
+              missingCounts[sk].demand_count++;
+              missingCounts[sk].internships.push(item.title);
+            }
+          });
+        });
+        const recSkills = Object.values(missingCounts).sort((a,b) => b.demand_count - a.demand_count).slice(0, 5);
+        return { ok: true, json: async () => ({ student_id: id, current_skills: s.skills || [], recommended_skills: recSkills }) };
+      }
+      if (endpoint.startsWith('/students/') && method === 'PATCH') {
+        const id = parseInt(endpoint.split('/')[2]);
+        const s = localDB.students.find(x => x.id === id);
+        if (s) { Object.assign(s, body); persistLocal(); }
+        return { ok: true, json: async () => s };
+      }
+
+      // Companies
+      if (endpoint === '/companies' && method === 'GET') {
+        return { ok: true, json: async () => localDB.companies };
+      }
+      if (endpoint === '/companies' && method === 'POST') {
+        const c = { id: Date.now(), name: body.name, industry: body.industry || '', website: body.website || '' };
+        localDB.companies.push(c);
+        persistLocal();
+        return { ok: true, json: async () => c };
+      }
+
+      // Internships
+      if (endpoint === '/internships' && method === 'GET') {
+        return { ok: true, json: async () => localDB.internships };
+      }
+      if (endpoint === '/internships' && method === 'POST') {
+        const comp = localDB.companies.find(c => c.id === body.company_id);
+        const i = {
+          id: Date.now(),
+          company_id: body.company_id,
+          company_name: comp ? comp.name : 'Industry Partner',
+          title: body.title,
+          location: body.location || 'Bengaluru',
+          stipend: body.stipend || '₹25,000 / month',
+          duration_weeks: body.duration_weeks || 12,
+          openings: body.openings || 2,
+          min_year: body.min_year || 2,
+          required_skills: body.required_skills || [],
+          preferred_majors: body.preferred_majors || [],
+          description: body.description || ''
+        };
+        localDB.internships.push(i);
+        persistLocal();
+        return { ok: true, json: async () => i };
+      }
+      if (endpoint.startsWith('/internships/') && endpoint.endsWith('/candidates')) {
+        const id = parseInt(endpoint.split('/')[2]);
+        const intn = localDB.internships.find(x => x.id === id) || localDB.internships[0];
+        const cands = localDB.students.map(st => {
+          const m = scoreStudentInternship(st, intn);
+          return {
+            student_id: st.id,
+            name: st.name,
+            email: st.email,
+            major: st.major,
+            degree: st.degree,
+            year: st.year,
+            gpa: st.gpa,
+            ...m
+          };
+        }).sort((a,b) => b.score - a.score);
+        return { ok: true, json: async () => cands };
+      }
+
+      // Applications
+      if (endpoint.startsWith('/applications') && method === 'GET') {
+        let res = localDB.applications;
+        if (endpoint.includes('student_id=')) {
+          const sid = parseInt(endpoint.split('student_id=')[1]);
+          res = res.filter(a => a.student_id === sid);
+        } else if (endpoint.includes('internship_id=')) {
+          const iid = parseInt(endpoint.split('internship_id=')[1]);
+          res = res.filter(a => a.internship_id === iid);
+        }
+        return { ok: true, json: async () => res };
+      }
+      if (endpoint === '/applications' && method === 'POST') {
+        const exists = localDB.applications.find(a => a.student_id === body.student_id && a.internship_id === body.internship_id);
+        if (exists) return { ok: false, status: 409 };
+        const intn = localDB.internships.find(i => i.id === body.internship_id);
+        const app = {
+          id: Date.now(),
+          student_id: body.student_id,
+          internship_id: body.internship_id,
+          internship_title: intn ? intn.title : 'Internship',
+          company_name: intn ? intn.company_name : 'Company',
+          status: 'applied',
+          note: body.note || 'Applied from Web Portal'
+        };
+        localDB.applications.push(app);
+        persistLocal();
+        return { ok: true, json: async () => app };
+      }
+      if (endpoint.startsWith('/applications/') && method === 'PATCH') {
+        const id = parseInt(endpoint.split('/')[2]);
+        const app = localDB.applications.find(a => a.id === id);
+        if (app) { app.status = body.status; persistLocal(); }
+        return { ok: true, json: async () => app };
+      }
+
+      // Summary & Analytics
+      if (endpoint === '/placement/summary') {
+        const counts = { applied: 0, shortlisted: 0, offered: 0, placed: 0, withdrawn: 0 };
+        localDB.applications.forEach(a => { counts[a.status] = (counts[a.status] || 0) + 1; });
+        return { ok: true, json: async () => ({ total: localDB.applications.length, by_status: counts }) };
+      }
+      if (endpoint === '/analytics/skills') {
+        const dCount = {};
+        localDB.internships.forEach(i => (i.required_skills||[]).forEach(s => { dCount[s] = (dCount[s]||0) + 1; }));
+        const sCount = {};
+        localDB.students.forEach(st => (st.skills||[]).forEach(s => { sCount[s] = (sCount[s]||0) + 1; }));
+        const demand = Object.entries(dCount).map(([k,v]) => ({ skill: k, count: v }));
+        const supply = Object.entries(sCount).map(([k,v]) => ({ skill: k, count: v }));
+        const gaps = Object.keys(dCount).map(k => ({ skill: k, demand: dCount[k], supply: sCount[k] || 0, gap: dCount[k] - (sCount[k]||0) })).sort((a,b) => b.gap - a.gap);
+        return { ok: true, json: async () => ({ total_internships: localDB.internships.length, total_students: localDB.students.length, demand, supply, skill_gaps: gaps }) };
+      }
+
+      // Chat
+      if (endpoint === '/chat' && method === 'POST') {
+        const msg = (body.message || "").toLowerCase();
+        const s = localDB.students.find(x => x.id === body.student_id) || localDB.students[0];
+        let reply = "";
+        let recs = [];
+        let createdApp = null;
+
+        if (msg.includes("apply to")) {
+          const title = msg.replace("apply to", "").replace("the", "").trim();
+          const target = localDB.internships.find(i => i.title.toLowerCase().includes(title));
+          if (target) {
+            createdApp = { id: Date.now(), student_id: s.id, internship_id: target.id, internship_title: target.title, company_name: target.company_name, status: "applied", note: "Applied via Chat" };
+            localDB.applications.push(createdApp);
+            persistLocal();
+            reply = `I recorded your application to ${target.title} at ${target.company_name}!`;
+          } else {
+            reply = "I couldn't identify the exact internship. Please use the full title.";
+          }
+        } else if (msg.includes("list") || msg.includes("available")) {
+          reply = `Here are active internship openings in Portal:\n` + localDB.internships.map((i,idx) => `${idx+1}. ${i.title} at ${i.company_name} (${i.location})`).join('\n');
+        } else if (msg.includes("skills") && (msg.includes("learn") || msg.includes("improve"))) {
+          reply = `Based on your profile, here are top skills in high demand by recruiters:\n1. Docker\n2. Natural Language Processing\n3. FastAPI\nAdding these will boost your match score across roles!`;
+        } else {
+          // Extract skills from message
+          const detected = ["python", "sql", "machine learning", "pandas", "react", "javascript", "fastapi", "docker", "c", "excel", "cad"].filter(sk => msg.includes(sk));
+          if (detected.length) {
+            detected.forEach(sk => { if (!s.skills.includes(sk)) s.skills.push(sk); });
+            persistLocal();
+          }
+          recs = localDB.internships.map(i => scoreStudentInternship(s, i)).sort((a,b) => b.score - a.score).slice(0, 3);
+          reply = `Here are internships that fit your profile:`;
+        }
+
+        return {
+          ok: true,
+          json: async () => ({
+            session_id: "demo-session",
+            reply: reply,
+            profile: { name: s.name, major: s.major, year: s.year, skills: s.skills },
+            recommendations: recs,
+            application: createdApp
+          })
+        };
+      }
+
+      // Resume extract
+      if (endpoint === '/skills/extract' || endpoint.endsWith('/resume')) {
+        const text = (body.text || body.resume_text || "").toLowerCase();
+        const found = ["python", "sql", "machine learning", "pandas", "react", "javascript", "fastapi", "docker", "c", "excel", "cad"].filter(sk => text.includes(sk));
+        return {
+          ok: true,
+          json: async () => ({
+            skills: found,
+            major: text.includes("cse") || text.includes("computer") ? "Computer Science and Engineering" : "Data Science",
+            degree: "B.Tech",
+            year: 3
+          })
+        };
+      }
+
+      return { ok: true, json: async () => ({}) };
+    }
+
+    // --- Main UI Logic ---
     let currentStudentId = 1;
     let students = [];
     let internships = [];
     let companies = [];
     let currentSessionId = null;
 
-    // Toast helper
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toastMsg').innerText = msg;
@@ -1230,7 +1555,6 @@
       setTimeout(() => toast.classList.remove('show'), 3200);
     }
 
-    // Tab switching
     function showTab(tabId, btn) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-tab-btn').forEach(el => el.classList.remove('active'));
@@ -1243,22 +1567,36 @@
       if (tabId === 'profileTab') loadProfileTab();
     }
 
-    // Modal helpers
     function openModal(id) { document.getElementById(id).classList.add('show'); }
     function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function openApiConfigModal() {
+      document.getElementById('apiBaseInput').value = apiBase;
+      openModal('apiConfigModal');
+    }
+    function saveApiUrl() {
+      apiBase = document.getElementById('apiBaseInput').value.trim().replace(/\/$/, "");
+      localStorage.setItem('PORTAL_API_URL', apiBase);
+      closeModal('apiConfigModal');
+      checkApiBackend().then(init);
+    }
+    function resetToDemoMode() {
+      apiBase = '';
+      localStorage.removeItem('PORTAL_API_URL');
+      closeModal('apiConfigModal');
+      checkApiBackend().then(init);
+    }
 
-    // Init App
     async function init() {
+      await checkApiBackend();
       await loadStudents();
       await loadCompanies();
       await loadInternships();
       updateSideProfile();
     }
 
-    // Load Students
     async function loadStudents() {
       try {
-        const res = await fetch('/students');
+        const res = await apiRequest('/students');
         students = await res.json();
         const sel = document.getElementById('studentSelector');
         sel.innerHTML = students.map(s => 
@@ -1269,10 +1607,9 @@
       }
     }
 
-    // Load Companies
     async function loadCompanies() {
       try {
-        const res = await fetch('/companies');
+        const res = await apiRequest('/companies');
         companies = await res.json();
         const compSel = document.getElementById('newIntCompany');
         if (compSel) {
@@ -1283,24 +1620,22 @@
       }
     }
 
-    // Load Internships
     async function loadInternships() {
       try {
-        const res = await fetch('/internships');
+        const res = await apiRequest('/internships');
         internships = await res.json();
       } catch (err) {
         console.error('Error loading internships:', err);
       }
     }
 
-    // Switch active student
     function switchStudent(val) {
       if (val === 'new') {
         const name = prompt("Enter student's full name:");
         if (!name) return;
         const email = prompt("Enter student's email address:");
         if (!email) return;
-        fetch('/students', {
+        apiRequest('/students', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, major: 'Computer Science and Engineering', year: 3, skills: ['python'] })
@@ -1323,7 +1658,6 @@
       if (activeTab === 'profileTab') loadProfileTab();
     }
 
-    // Update side panel profile display
     function updateSideProfile() {
       const s = students.find(item => item.id === currentStudentId);
       if (!s) return;
@@ -1340,7 +1674,6 @@
       }
     }
 
-    // Chat functionality
     async function handleChatSubmit(e) {
       e.preventDefault();
       const input = document.getElementById('chatInput');
@@ -1356,7 +1689,7 @@
           student_id: currentStudentId,
           session_id: currentSessionId
         };
-        const res = await fetch('/chat', {
+        const res = await apiRequest('/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1366,20 +1699,16 @@
 
         appendAiMessage(data);
 
-        // If profile was updated in session, refresh
-        if (data.profile) {
-          if (data.profile.skills && data.profile.skills.length) {
-            const sideSkills = document.getElementById('sideSkills');
-            sideSkills.innerHTML = data.profile.skills.map(sk => `<span class="skill-tag matched">${sk}</span>`).join('');
-          }
+        if (data.profile && data.profile.skills && data.profile.skills.length) {
+          const sideSkills = document.getElementById('sideSkills');
+          sideSkills.innerHTML = data.profile.skills.map(sk => `<span class="skill-tag matched">${sk}</span>`).join('');
         }
 
-        // If an application was created, notify
         if (data.application) {
           showToast(`Application to ${data.application.internship_title} recorded!`);
         }
       } catch (err) {
-        appendChatMessage('ai', 'Sorry, I encountered an error communicating with the recommender service.');
+        appendChatMessage('ai', 'Encountered error communicating with recommender service.');
         console.error(err);
       }
     }
@@ -1453,7 +1782,7 @@
       const text = document.getElementById('quickResumeText').value.trim();
       if (!text) return alert("Please paste resume text first");
       try {
-        const res = await fetch('/skills/extract', {
+        const res = await apiRequest('/skills/extract', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text })
@@ -1467,7 +1796,6 @@
       }
     }
 
-    // Render Internships Tab
     async function renderInternships() {
       await loadInternships();
       const grid = document.getElementById('internshipsGrid');
@@ -1530,7 +1858,7 @@
 
     async function applyDirectly(internshipId) {
       try {
-        const res = await fetch('/applications', {
+        const res = await apiRequest('/applications', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1550,21 +1878,19 @@
       }
     }
 
-    // Analytics Tab
     async function loadAnalytics() {
       try {
         const [sumRes, skillRes, gapRes] = await Promise.all([
-          fetch('/placement/summary'),
-          fetch('/analytics/skills'),
-          fetch(`/students/${currentStudentId}/skill-gap`)
+          apiRequest('/placement/summary'),
+          apiRequest('/analytics/skills'),
+          apiRequest(`/students/${currentStudentId}/skill-gap`)
         ]);
         const summary = await sumRes.json();
         const analytics = await skillRes.json();
         const studentGap = await gapRes.json();
 
-        // Stats
         document.getElementById('statTotalApps').innerText = summary.total;
-        const placed = summary.by_status.placed || 0;
+        const placed = (summary.by_status && summary.by_status.placed) || 0;
         document.getElementById('statPlaced').innerText = placed;
         const rate = summary.total > 0 ? Math.round((placed / summary.total) * 100) : 0;
         document.getElementById('statPlacedRate').innerText = `${rate}% conversion`;
@@ -1576,7 +1902,7 @@
         const statuses = ['applied', 'shortlisted', 'offered', 'placed', 'withdrawn'];
         const colors = { applied: '#6366f1', shortlisted: '#0ea5e9', offered: '#f59e0b', placed: '#10b981', withdrawn: '#ef4444' };
         funnel.innerHTML = statuses.map(st => {
-          const count = summary.by_status[st] || 0;
+          const count = (summary.by_status && summary.by_status[st]) || 0;
           const pct = summary.total > 0 ? Math.round((count / summary.total) * 100) : 0;
           return `
             <div class="bar-row">
@@ -1618,7 +1944,7 @@
         document.getElementById('advisorStudentName').innerText = curStudent ? curStudent.name : 'Current Student';
 
         if (studentGap.recommended_skills && studentGap.recommended_skills.length) {
-          recBox.innerHTML = studentGap.recommended_skills.map((rec, i) => `
+          recBox.innerHTML = studentGap.recommended_skills.map(rec => `
             <div class="card" style="padding: 1rem; border-left: 4px solid var(--primary);">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                 <h4 style="font-weight: 800; font-size: 1rem; color: #1e1b4b; text-transform: capitalize;">${rec.skill}</h4>
@@ -1645,11 +1971,9 @@
       const s = students.find(x => x.id === currentStudentId);
       if (!s) return;
       const curSkills = s.skills || [];
-      if (!curSkills.includes(skill)) {
-        curSkills.push(skill);
-      }
+      if (!curSkills.includes(skill)) curSkills.push(skill);
       try {
-        await fetch(`/students/${s.id}`, {
+        await apiRequest(`/students/${s.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ skills: curSkills })
@@ -1663,7 +1987,6 @@
       }
     }
 
-    // Industry & Recruiter ATS
     async function loadIndustryPortal() {
       await loadInternships();
       const sel = document.getElementById('atsInternshipSelect');
@@ -1677,13 +2000,12 @@
       if (!internshipId) return;
       try {
         const [appsRes, candRes] = await Promise.all([
-          fetch(`/applications?internship_id=${internshipId}`),
-          fetch(`/internships/${internshipId}/candidates`)
+          apiRequest(`/applications?internship_id=${internshipId}`),
+          apiRequest(`/internships/${internshipId}/candidates`)
         ]);
         const apps = await appsRes.json();
         const candidates = await candRes.json();
 
-        // Applications Table
         document.getElementById('atsAppCount').innerText = apps.length;
         const appsTable = document.getElementById('atsApplicationsTable');
         if (apps.length === 0) {
@@ -1710,7 +2032,6 @@
           }).join('');
         }
 
-        // Reverse Talent Match
         const candList = document.getElementById('atsCandidateList');
         candList.innerHTML = candidates.map((c, idx) => `
           <div style="background: #ffffff; border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 0.85rem; display: flex; justify-content: space-between; align-items: center;">
@@ -1738,7 +2059,7 @@
 
     async function updateApplicationStatus(appId, newStatus) {
       try {
-        await fetch(`/applications/${appId}`, {
+        await apiRequest(`/applications/${appId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: newStatus })
@@ -1751,7 +2072,7 @@
 
     async function createDirectApplication(studentId, internshipId) {
       try {
-        const res = await fetch('/applications', {
+        const res = await apiRequest('/applications', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ student_id: studentId, internship_id: internshipId, note: 'Shortlisted by Recruiter' })
@@ -1764,7 +2085,6 @@
       }
     }
 
-    // Student Profile Tab
     async function loadProfileTab() {
       const s = students.find(x => x.id === currentStudentId);
       if (!s) return;
@@ -1778,9 +2098,8 @@
       document.getElementById('profCoursework').value = (s.coursework || []).join(', ');
       document.getElementById('profResume').value = s.resume_text || '';
 
-      // Load applications
       try {
-        const res = await fetch(`/applications?student_id=${s.id}`);
+        const res = await apiRequest(`/applications?student_id=${s.id}`);
         const apps = await res.json();
         document.getElementById('myAppCountBadge').innerText = `${apps.length} applied`;
         const tbody = document.getElementById('myApplicationsTable');
@@ -1822,7 +2141,7 @@
       };
 
       try {
-        const res = await fetch(`/students/${s.id}`, {
+        const res = await apiRequest(`/students/${s.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1840,12 +2159,11 @@
       const resume = document.getElementById('profResume').value.trim();
       if (!resume) return alert("Please enter resume text first");
       try {
-        const res = await fetch(`/students/${currentStudentId}/resume`, {
+        const res = await apiRequest(`/students/${currentStudentId}/resume`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ resume_text: resume, auto_update_profile: true })
         });
-        const updated = await res.json();
         showToast('Profile auto-updated from resume!');
         await loadStudents();
         loadProfileTab();
@@ -1855,7 +2173,6 @@
       }
     }
 
-    // Modal forms
     function openNewInternshipModal() {
       loadCompanies();
       openModal('newInternshipModal');
@@ -1880,7 +2197,7 @@
       };
 
       try {
-        const res = await fetch('/internships', {
+        const res = await apiRequest('/internships', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1903,7 +2220,7 @@
         website: document.getElementById('newCompWebsite').value.trim()
       };
       try {
-        const res = await fetch('/companies', {
+        const res = await apiRequest('/companies', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1922,7 +2239,6 @@
       return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    // Startup
     window.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
