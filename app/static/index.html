@@ -2247,5 +2247,43 @@
 
     window.addEventListener('DOMContentLoaded', init);
   </script>
+<script>
+// Quick‑Demo mock login
+function quickDemoLogin(role, name) {
+  const SEED_STUDENTS = [
+    { id: 1, name: "Ananya Rao", email: "ananya.rao@example.edu" },
+    { id: 2, name: "Rohan Iyer",  email: "rohan.iyer@example.edu" },
+    { id: 3, name: "Meera Shah",  email: "meera.shah@example.edu" }
+  ];
+  const SEED_COMPANIES = [
+    { id: 101, name: "Acme Corp",   email: "hr@acme.com" },
+    { id: 102, name: "Beta Labs",   email: "contact@betalabs.com" }
+  ];
+  const user = role === "student"
+    ? SEED_STUDENTS.find(u => u.name === name)
+    : SEED_COMPANIES.find(u => u.name === name);
+  if (!user) {
+    alert("Demo user not found – this should never happen.");
+    return;
+  }
+  const session = {
+    access_token: "demo-token-" + user.id,
+    token_type: "bearer",
+    expires_in: 3600,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: role
+    }
+  };
+  if (typeof completeAuthSession === "function") {
+    completeAuthSession(session);
+  } else {
+    console.warn("completeAuthSession missing – falling back to reload.");
+    location.reload();
+  }
+}
+</script>
 </body>
 </html>
