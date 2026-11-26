@@ -22,6 +22,7 @@ class Student(Base):
     skills: Mapped[list] = mapped_column(JSON, default=list)
     resume_text: Mapped[str] = mapped_column(Text, default="")
     coursework: Mapped[list] = mapped_column(JSON, default=list)
+    password_hash: Mapped[str] = mapped_column(String(255), default="")
 
     applications: Mapped[list[Application]] = relationship(back_populates="student", cascade="all, delete-orphan")
 
@@ -31,8 +32,10 @@ class Company(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, default="")
     industry: Mapped[str] = mapped_column(String(120), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
+    password_hash: Mapped[str] = mapped_column(String(255), default="")
 
     internships: Mapped[list[Internship]] = relationship(back_populates="company", cascade="all, delete-orphan")
 

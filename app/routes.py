@@ -10,6 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.auth import (
+    AuthUser,
+    create_access_token,
+    get_optional_user,
+    hash_password,
+    require_user,
+    verify_password,
+)
 from app.conversation import converse, extract_apply_target, titles_match
 from app.matching import (
     CandidateMatch,
@@ -19,28 +27,37 @@ from app.matching import (
     compute_student_skill_gap,
     recommend,
     recommend_candidates,
+    score_pair,
+    semantic_scores,
+    student_document,
+    internship_document,
 )
 from app.models import Application, Company, Internship, Student
 from app.schemas import (
     ApplicationCreate,
     ApplicationOut,
     ApplicationUpdate,
+    AuthResponse,
     CandidateMatchOut,
     ChatRequest,
     ChatResponse,
     CompanyCreate,
     CompanyOut,
+    CompanyRegisterRequest,
     CompanyUpdate,
     InternshipCreate,
     InternshipOut,
     InternshipUpdate,
+    LoginRequest,
     RecommendationOut,
+    RecruiterShortlistRequest,
     ResumeUploadRequest,
     SkillAnalyticsOut,
     SkillExtractionRequest,
     SkillExtractionResponse,
     StudentCreate,
     StudentOut,
+    StudentRegisterRequest,
     StudentSkillGapOut,
     StudentUpdate,
 )
@@ -54,7 +71,28 @@ from app.taxonomy import (
 )
 
 router = APIRouter()
-PLACEMENT_STATUSES = ("applied", "shortlisted", "offered", "placed", "withdrawn")
+PLACEMENT_STATUSES = ("applied", "shortlisted", "offered", "placed", "rejected", "withdrawn")
+
+
+def _ensure_student_access(user: AuthUser | None, student_id: int) -> None:
+    if user is None:
+        return
+    if user.role == "student" and user.id != student_id:
+        raise HTTPException(status_code=403, detail="Students can only access their own profile")
+
+
+def _ensure_student_owner(user: AuthUser | None, student_id: int) -> None:
+    if user is None:
+        return
+    if user.role != "student" or user.id != student_id:
+        raise HTTPException(status_code=403, detail="Only the owning student can modify this profile")
+
+
+def _ensure_company_owner(user: AuthUser | None, company_id: int) -> None:
+    if user is None:
+        return
+    if user.role != "company" or user.id != company_id:
+        raise HTTPException(status_code=403, detail="Only the owning company can perform this action")
 
 
 def get_db(request: Request):
@@ -118,8 +156,21 @@ def _to_internship_profile(internship: Internship) -> InternshipProfile:
     )
 
 
-def _application_out(application: Application) -> ApplicationOut:
+def _application_out(application: Application, include_student_details: bool = True) -> ApplicationOut:
     internship = application.internship
+    student = application.student if include_student_details else None
+    match_score = None
+    matched_skills: list[str] = []
+    missing_skills: list[str] = []
+    if student is not None and internship is not None:
+        sp = _to_student_profile(student)
+        ip = _to_internship_profile(internship)
+        sim = semantic_scores(student_document(sp), [internship_document(ip)])[0]
+        m = score_pair(sp, ip, sim)
+        match_score = m.score
+        matched_skills = m.matched_skills
+        missing_skills = m.missing_skills
+
     return ApplicationOut(
         id=application.id,
         student_id=application.student_id,
@@ -128,6 +179,14 @@ def _application_out(application: Application) -> ApplicationOut:
         company_name=internship.company_name if internship is not None else "",
         status=application.status,
         note=application.note or "",
+        student_name=student.name if student is not None else "",
+        student_email=student.email if student is not None else "",
+        student_major=student.major if student is not None else "",
+        student_skills=list(student.skills or []) if student is not None else [],
+        student_resume_text=student.resume_text if student is not None else "",
+        match_score=match_score,
+        matched_skills=matched_skills,
+        missing_skills=missing_skills,
     )
 
 
@@ -163,6 +222,127 @@ def health():
     return {"status": "ok"}
 
 
+# ---------------------------------------------------------------------------
+# Authentication & Role Registration (Student & Company/Recruiter)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/auth/student/register", response_model=AuthResponse, status_code=201)
+def register_student(payload: StudentRegisterRequest, db: Session = Depends(get_db)):
+    student = Student(
+        name=payload.name.strip(),
+        email=payload.email,
+        major=canonicalize_major(payload.major),
+        degree=payload.degree.strip(),
+        year=payload.year,
+        gpa=payload.gpa,
+        skills=normalize_skills(payload.skills),
+        resume_text=payload.resume_text.strip(),
+        coursework=[item.strip() for item in payload.coursework if item.strip()],
+        password_hash=hash_password(payload.password),
+    )
+    db.add(student)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A student with this email already exists")
+    db.refresh(student)
+    token = create_access_token(student.id, "student", student.email, student.name)
+    return AuthResponse(
+        access_token=token,
+        role="student",
+        user_id=student.id,
+        name=student.name,
+        email=student.email,
+        student=StudentOut.model_validate(student),
+    )
+
+
+@router.post("/auth/student/login", response_model=AuthResponse)
+def login_student(payload: LoginRequest, db: Session = Depends(get_db)):
+    student = db.scalar(select(Student).where(Student.email == payload.email))
+    if student is None or not verify_password(payload.password, student.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid student email or password")
+    token = create_access_token(student.id, "student", student.email, student.name)
+    return AuthResponse(
+        access_token=token,
+        role="student",
+        user_id=student.id,
+        name=student.name,
+        email=student.email,
+        student=StudentOut.model_validate(student),
+    )
+
+
+@router.post("/auth/company/register", response_model=AuthResponse, status_code=201)
+def register_company(payload: CompanyRegisterRequest, db: Session = Depends(get_db)):
+    company = Company(
+        name=payload.name.strip(),
+        email=payload.email,
+        industry=payload.industry.strip(),
+        website=payload.website.strip(),
+        password_hash=hash_password(payload.password),
+    )
+    db.add(company)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A company with this name or email already exists")
+    db.refresh(company)
+    token = create_access_token(company.id, "company", company.email, company.name)
+    return AuthResponse(
+        access_token=token,
+        role="company",
+        user_id=company.id,
+        name=company.name,
+        email=company.email,
+        company=CompanyOut.model_validate(company),
+    )
+
+
+@router.post("/auth/company/login", response_model=AuthResponse)
+def login_company(payload: LoginRequest, db: Session = Depends(get_db)):
+    company = db.scalar(select(Company).where(Company.email == payload.email))
+    if company is None or not verify_password(payload.password, company.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid company email or password")
+    token = create_access_token(company.id, "company", company.email, company.name)
+    return AuthResponse(
+        access_token=token,
+        role="company",
+        user_id=company.id,
+        name=company.name,
+        email=company.email,
+        company=CompanyOut.model_validate(company),
+    )
+
+
+@router.get("/auth/me", response_model=AuthResponse)
+def auth_me(user: AuthUser = Depends(require_user), db: Session = Depends(get_db)):
+    if user.role == "student":
+        student = _student_or_404(db, user.id)
+        return AuthResponse(
+            access_token="",
+            role="student",
+            user_id=student.id,
+            name=student.name,
+            email=student.email,
+            student=StudentOut.model_validate(student),
+        )
+    company = db.get(Company, user.id)
+    if company is None:
+        raise HTTPException(status_code=404, detail="Company not found")
+    return AuthResponse(
+        access_token="",
+        role="company",
+        user_id=company.id,
+        name=company.name,
+        email=company.email,
+        company=CompanyOut.model_validate(company),
+    )
+
+
 @router.post("/students", response_model=StudentOut, status_code=201)
 def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
     student = Student(
@@ -175,6 +355,7 @@ def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
         skills=normalize_skills(payload.skills),
         resume_text=payload.resume_text.strip(),
         coursework=[item.strip() for item in payload.coursework if item.strip()],
+        password_hash=hash_password(payload.password) if payload.password else "",
     )
     db.add(student)
     try:
@@ -192,7 +373,10 @@ def list_students(
     major: str | None = None,
     skill: str | None = None,
     db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
 ):
+    if user is not None and user.role != "company":
+        raise HTTPException(status_code=403, detail="Only company recruiters can view all student profiles")
     query = select(Student)
     if q:
         q_clean = f"%{q.strip().lower()}%"
@@ -208,12 +392,22 @@ def list_students(
 
 
 @router.get("/students/{student_id}", response_model=StudentOut)
-def get_student(student_id: int, db: Session = Depends(get_db)):
+def get_student(
+    student_id: int,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    _ensure_student_access(user, student_id)
     return _student_or_404(db, student_id)
 
 
 @router.delete("/students/{student_id}", status_code=204)
-def delete_student(student_id: int, db: Session = Depends(get_db)):
+def delete_student(
+    student_id: int,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    _ensure_student_owner(user, student_id)
     student = _student_or_404(db, student_id)
     db.delete(student)
     db.commit()
@@ -221,7 +415,13 @@ def delete_student(student_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/students/{student_id}", response_model=StudentOut)
-def update_student(student_id: int, payload: StudentUpdate, db: Session = Depends(get_db)):
+def update_student(
+    student_id: int,
+    payload: StudentUpdate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    _ensure_student_owner(user, student_id)
     student = _student_or_404(db, student_id)
     changes = payload.model_dump(exclude_unset=True)
     if "major" in changes:
@@ -250,7 +450,9 @@ def recommend_for_student(
     student_id: int,
     limit: int = Query(default=5, ge=1, le=20),
     db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
 ):
+    _ensure_student_access(user, student_id)
     student = _student_or_404(db, student_id)
     internships = [_to_internship_profile(item) for item in _load_internships(db)]
     matches = recommend(_to_student_profile(student), internships, limit=limit)
@@ -258,8 +460,21 @@ def recommend_for_student(
 
 
 @router.post("/companies", response_model=CompanyOut, status_code=201)
-def create_company(payload: CompanyCreate, db: Session = Depends(get_db)):
-    company = Company(name=payload.name.strip(), industry=payload.industry.strip(), website=payload.website.strip())
+def create_company(
+    payload: CompanyCreate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    if user is not None and user.role != "company":
+        raise HTTPException(status_code=403, detail="Students cannot create companies")
+    email = payload.email or f"hr@{payload.name.strip().lower().replace(' ', '')}.example"
+    company = Company(
+        name=payload.name.strip(),
+        email=email,
+        industry=payload.industry.strip(),
+        website=payload.website.strip(),
+        password_hash=hash_password(payload.password) if payload.password else "",
+    )
     db.add(company)
     try:
         db.commit()
@@ -284,7 +499,13 @@ def get_company(company_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/companies/{company_id}", response_model=CompanyOut)
-def update_company(company_id: int, payload: CompanyUpdate, db: Session = Depends(get_db)):
+def update_company(
+    company_id: int,
+    payload: CompanyUpdate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    _ensure_company_owner(user, company_id)
     company = db.get(Company, company_id)
     if company is None:
         raise HTTPException(status_code=404, detail="Company not found")
@@ -305,7 +526,12 @@ def update_company(company_id: int, payload: CompanyUpdate, db: Session = Depend
 
 
 @router.delete("/companies/{company_id}", status_code=204)
-def delete_company(company_id: int, db: Session = Depends(get_db)):
+def delete_company(
+    company_id: int,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    _ensure_company_owner(user, company_id)
     company = db.get(Company, company_id)
     if company is None:
         raise HTTPException(status_code=404, detail="Company not found")
@@ -315,7 +541,12 @@ def delete_company(company_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/internships", response_model=InternshipOut, status_code=201)
-def create_internship(payload: InternshipCreate, db: Session = Depends(get_db)):
+def create_internship(
+    payload: InternshipCreate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    _ensure_company_owner(user, payload.company_id)
     company = db.get(Company, payload.company_id)
     if company is None:
         raise HTTPException(status_code=404, detail="Company not found")
@@ -366,8 +597,14 @@ def get_internship(internship_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/internships/{internship_id}", response_model=InternshipOut)
-def update_internship(internship_id: int, payload: InternshipUpdate, db: Session = Depends(get_db)):
+def update_internship(
+    internship_id: int,
+    payload: InternshipUpdate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
     internship = _internship_or_404(db, internship_id)
+    _ensure_company_owner(user, internship.company_id)
     changes = payload.model_dump(exclude_unset=True)
     if "title" in changes and changes["title"] is not None:
         internship.title = changes["title"].strip()
@@ -395,8 +632,13 @@ def update_internship(internship_id: int, payload: InternshipUpdate, db: Session
 
 
 @router.delete("/internships/{internship_id}", status_code=204)
-def delete_internship(internship_id: int, db: Session = Depends(get_db)):
+def delete_internship(
+    internship_id: int,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
     internship = _internship_or_404(db, internship_id)
+    _ensure_company_owner(user, internship.company_id)
     db.delete(internship)
     db.commit()
     return Response(status_code=204)
@@ -407,7 +649,10 @@ def get_internship_candidates(
     internship_id: int,
     limit: int = Query(default=10, ge=1, le=50),
     db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
 ):
+    if user is not None and user.role != "company":
+        raise HTTPException(status_code=403, detail="Only company recruiters can view candidate rankings")
     internship = _internship_or_404(db, internship_id)
     students = [_to_student_profile(s) for s in db.scalars(select(Student).order_by(Student.id))]
     internship_profile = _to_internship_profile(internship)
@@ -479,7 +724,14 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/applications", response_model=ApplicationOut, status_code=201)
-def create_application(payload: ApplicationCreate, db: Session = Depends(get_db)):
+def create_application(
+    payload: ApplicationCreate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
+    if user is not None:
+        if user.role != "student" or user.id != payload.student_id:
+            raise HTTPException(status_code=403, detail="Only the logged-in student can submit an application")
     student = _student_or_404(db, payload.student_id)
     internship = _internship_or_404(db, payload.internship_id)
     application = Application(
@@ -496,6 +748,7 @@ def create_application(payload: ApplicationCreate, db: Session = Depends(get_db)
         raise HTTPException(status_code=409, detail="This student already applied to that internship")
     db.refresh(application)
     application.internship = internship
+    application.student = student
     return _application_out(application)
 
 
@@ -504,8 +757,19 @@ def list_applications(
     student_id: int | None = None,
     internship_id: int | None = None,
     db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
 ):
-    query = select(Application).options(joinedload(Application.internship).joinedload(Internship.company))
+    query = select(Application).options(
+        joinedload(Application.internship).joinedload(Internship.company),
+        joinedload(Application.student),
+    )
+    if user is not None:
+        if user.role == "student":
+            if student_id is not None and student_id != user.id:
+                raise HTTPException(status_code=403, detail="Students can only view their own applications")
+            query = query.where(Application.student_id == user.id)
+        elif user.role == "company":
+            query = query.join(Internship).where(Internship.company_id == user.id)
     if student_id is not None:
         query = query.where(Application.student_id == student_id)
     if internship_id is not None:
@@ -515,14 +779,34 @@ def list_applications(
 
 
 @router.patch("/applications/{application_id}", response_model=ApplicationOut)
-def update_application(application_id: int, payload: ApplicationUpdate, db: Session = Depends(get_db)):
+def update_application(
+    application_id: int,
+    payload: ApplicationUpdate,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
     application = db.scalar(
         select(Application)
-        .options(joinedload(Application.internship).joinedload(Internship.company))
+        .options(
+            joinedload(Application.internship).joinedload(Internship.company),
+            joinedload(Application.student),
+        )
         .where(Application.id == application_id)
     )
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found")
+    if user is not None:
+        if user.role == "student":
+            if application.student_id != user.id:
+                raise HTTPException(status_code=403, detail="Not authorized to modify this application")
+            if payload.status != "withdrawn":
+                raise HTTPException(
+                    status_code=403,
+                    detail="Only company recruiters can shortlist or update hiring status",
+                )
+        elif user.role == "company":
+            if application.internship is None or application.internship.company_id != user.id:
+                raise HTTPException(status_code=403, detail="You can only shortlist applications for your own company")
     application.status = payload.status
     if payload.note is not None:
         application.note = payload.note.strip()
@@ -531,11 +815,68 @@ def update_application(application_id: int, payload: ApplicationUpdate, db: Sess
     return _application_out(application)
 
 
+@router.post("/recruiter/shortlist", response_model=ApplicationOut)
+def recruiter_shortlist_student(
+    payload: RecruiterShortlistRequest,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(require_user),
+):
+    if user.role != "company":
+        raise HTTPException(status_code=403, detail="Only company recruiters can shortlist candidates")
+    internship = _internship_or_404(db, payload.internship_id)
+    if internship.company_id != user.id:
+        raise HTTPException(status_code=403, detail="You can only shortlist candidates for your own company's internships")
+    student = _student_or_404(db, payload.student_id)
+
+    existing = db.scalar(
+        select(Application)
+        .options(
+            joinedload(Application.internship).joinedload(Internship.company),
+            joinedload(Application.student),
+        )
+        .where(
+            Application.student_id == student.id,
+            Application.internship_id == internship.id,
+        )
+    )
+    if existing is not None:
+        existing.status = payload.status
+        if payload.note.strip():
+            existing.note = payload.note.strip()
+        db.commit()
+        db.refresh(existing)
+        return _application_out(existing)
+
+    created = Application(
+        student_id=student.id,
+        internship_id=internship.id,
+        status=payload.status,
+        note=payload.note.strip() or f"Shortlisted by {internship.company_name} after resume & skill review.",
+    )
+    db.add(created)
+    db.commit()
+    db.refresh(created)
+    created.internship = internship
+    created.student = student
+    return _application_out(created)
+
+
 @router.delete("/applications/{application_id}", status_code=204)
-def delete_application(application_id: int, db: Session = Depends(get_db)):
+def delete_application(
+    application_id: int,
+    db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
+):
     application = db.get(Application, application_id)
     if application is None:
         raise HTTPException(status_code=404, detail="Application not found")
+    if user is not None:
+        if user.role == "student" and application.student_id != user.id:
+            raise HTTPException(status_code=403, detail="Not authorized")
+        if user.role == "company":
+            internship = db.get(Internship, application.internship_id)
+            if internship is None or internship.company_id != user.id:
+                raise HTTPException(status_code=403, detail="Not authorized")
     db.delete(application)
     db.commit()
     return Response(status_code=204)
@@ -562,7 +903,9 @@ def get_student_skill_gap(
     student_id: int,
     limit: int = Query(default=5, ge=1, le=20),
     db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
 ):
+    _ensure_student_access(user, student_id)
     student = _student_or_404(db, student_id)
     internships = [_to_internship_profile(i) for i in _load_internships(db)]
     gap_data = compute_student_skill_gap(_to_student_profile(student), internships, limit=limit)
@@ -585,7 +928,9 @@ def upload_student_resume(
     student_id: int,
     payload: ResumeUploadRequest,
     db: Session = Depends(get_db),
+    user: AuthUser | None = Depends(get_optional_user),
 ):
+    _ensure_student_owner(user, student_id)
     student = _student_or_404(db, student_id)
     text = payload.resume_text.strip()
     student.resume_text = text

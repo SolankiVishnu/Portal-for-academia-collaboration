@@ -22,6 +22,7 @@ class StudentCreate(BaseModel):
     skills: list[str] = Field(default_factory=list)
     resume_text: str = ""
     coursework: list[str] = Field(default_factory=list)
+    password: str | None = None
 
     @field_validator("email")
     @classmethod
@@ -57,8 +58,17 @@ class StudentOut(BaseModel):
 
 class CompanyCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
+    email: str | None = None
     industry: str = ""
     website: str = ""
+    password: str | None = None
+
+    @field_validator("email")
+    @classmethod
+    def email_must_look_valid(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return _clean_email(value)
 
 
 class CompanyUpdate(BaseModel):
@@ -72,6 +82,7 @@ class CompanyOut(BaseModel):
 
     id: int
     name: str
+    email: str = ""
     industry: str
     website: str
 
@@ -131,6 +142,8 @@ class RecommendationOut(BaseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     reasons: list[str]
+    skills: list[str] = Field(default_factory=list)
+    resume_text: str = ""
 
 
 class ApplicationCreate(BaseModel):
@@ -146,7 +159,7 @@ class ApplicationUpdate(BaseModel):
     @field_validator("status")
     @classmethod
     def known_status(cls, value: str) -> str:
-        allowed = {"applied", "shortlisted", "offered", "placed", "withdrawn"}
+        allowed = {"applied", "shortlisted", "offered", "placed", "rejected", "withdrawn"}
         cleaned = value.strip().lower()
         if cleaned not in allowed:
             raise ValueError(f"Status must be one of: {', '.join(sorted(allowed))}")
@@ -161,6 +174,14 @@ class ApplicationOut(BaseModel):
     company_name: str
     status: str
     note: str
+    student_name: str = ""
+    student_email: str = ""
+    student_major: str = ""
+    student_skills: list[str] = Field(default_factory=list)
+    student_resume_text: str = ""
+    match_score: float | None = None
+    matched_skills: list[str] = Field(default_factory=list)
+    missing_skills: list[str] = Field(default_factory=list)
 
 
 class ProfileOut(BaseModel):
@@ -210,6 +231,8 @@ class CandidateMatchOut(BaseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     reasons: list[str]
+    skills: list[str] = Field(default_factory=list)
+    resume_text: str = ""
 
 
 class SkillExtractionRequest(BaseModel):
@@ -267,3 +290,57 @@ class StudentSkillGapOut(BaseModel):
     student_id: int | None
     current_skills: list[str]
     recommended_skills: list[RecommendedSkillItem]
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str = Field(min_length=1)
+
+    @field_validator("email")
+    @classmethod
+    def clean_login_email(cls, value: str) -> str:
+        return _clean_email(value)
+
+
+class StudentRegisterRequest(StudentCreate):
+    password: str = Field(min_length=4, max_length=128)
+
+
+class CompanyRegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    email: str
+    password: str = Field(min_length=4, max_length=128)
+    industry: str = ""
+    website: str = ""
+
+    @field_validator("email")
+    @classmethod
+    def clean_company_email(cls, value: str) -> str:
+        return _clean_email(value)
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    role: str
+    user_id: int
+    name: str
+    email: str
+    student: StudentOut | None = None
+    company: CompanyOut | None = None
+
+
+class RecruiterShortlistRequest(BaseModel):
+    student_id: int
+    internship_id: int
+    status: str = "shortlisted"
+    note: str = ""
+
+    @field_validator("status")
+    @classmethod
+    def valid_recruiter_status(cls, value: str) -> str:
+        allowed = {"shortlisted", "offered", "placed", "rejected"}
+        cleaned = value.strip().lower()
+        if cleaned not in allowed:
+            raise ValueError(f"Status must be one of: {', '.join(sorted(allowed))}")
+        return cleaned

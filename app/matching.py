@@ -251,6 +251,8 @@ class CandidateMatch:
     matched_skills: list[str]
     missing_skills: list[str]
     reasons: list[str]
+    skills: list[str] = field(default_factory=list)
+    resume_text: str = ""
 
     def to_dict(self) -> dict:
         return {
@@ -268,6 +270,8 @@ class CandidateMatch:
             "matched_skills": self.matched_skills,
             "missing_skills": self.missing_skills,
             "reasons": self.reasons,
+            "skills": self.skills,
+            "resume_text": self.resume_text,
         }
 
 
@@ -302,6 +306,8 @@ def recommend_candidates(
                 matched_skills=match.matched_skills,
                 missing_skills=match.missing_skills,
                 reasons=match.reasons,
+                skills=list(student.skills),
+                resume_text=student.resume_text or "",
             )
         )
     ranked.sort(key=lambda item: (-item.score, item.name))

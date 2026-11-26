@@ -5,14 +5,15 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth import hash_password
 from app.models import Company, Internship, Student
 
 COMPANIES = [
-    {"name": "Northline Labs", "industry": "Software", "website": "https://northline.example"},
-    {"name": "Lexora", "industry": "Artificial intelligence", "website": "https://lexora.example"},
-    {"name": "Helios Capital", "industry": "Financial services", "website": "https://helios.example"},
-    {"name": "Voltgrid", "industry": "Electronics", "website": "https://voltgrid.example"},
-    {"name": "Forge & Co", "industry": "Manufacturing", "website": "https://forge.example"},
+    {"name": "Northline Labs", "email": "hr@northline.example", "industry": "Software", "website": "https://northline.example"},
+    {"name": "Lexora", "email": "hr@lexora.example", "industry": "Artificial intelligence", "website": "https://lexora.example"},
+    {"name": "Helios Capital", "email": "hr@helios.example", "industry": "Financial services", "website": "https://helios.example"},
+    {"name": "Voltgrid", "email": "hr@voltgrid.example", "industry": "Electronics", "website": "https://voltgrid.example"},
+    {"name": "Forge & Co", "email": "hr@forge.example", "industry": "Manufacturing", "website": "https://forge.example"},
 ]
 
 INTERNSHIPS = [
@@ -192,11 +193,16 @@ def seed_if_empty(db: Session) -> None:
     if count:
         return
 
+    default_company_pw = hash_password("company123")
+    default_student_pw = hash_password("student123")
+
     companies = {
         item["name"]: Company(
             name=item["name"],
+            email=item["email"],
             industry=item["industry"],
             website=item["website"],
+            password_hash=default_company_pw,
         )
         for item in COMPANIES
     }
@@ -209,6 +215,6 @@ def seed_if_empty(db: Session) -> None:
         db.add(Internship(company_id=companies[company_name].id, **payload))
 
     for item in STUDENTS:
-        db.add(Student(**item))
+        db.add(Student(password_hash=default_student_pw, **item))
 
     db.commit()
