@@ -351,6 +351,26 @@
     .skill-tag.missing { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
     .skill-tag.neutral { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
 
+    .ai-tools-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.65rem; }
+    .tool-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem; padding: 0.15rem 0.5rem; border-radius: 9999px;
+      background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+    }
+    .rag-sources-box {
+      margin-top: 0.75rem; padding: 0.65rem 0.85rem; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: var(--radius-sm); font-size: 0.76rem;
+    }
+    .rag-source-item { margin-top: 0.35rem; color: #475569; }
+    .ai-error-box {
+      margin-top: 0.5rem; padding: 0.6rem 0.85rem; background: var(--danger-light);
+      color: #991b1b; border: 1px solid #fecaca; border-radius: var(--radius-sm); font-size: 0.82rem;
+    }
+    .ai-loading-pill {
+      display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.84rem;
+      color: var(--primary-text); font-weight: 600;
+    }
+
     .chat-quick-actions {
       padding: 0.65rem 1rem; background: #f8fafc; border-top: 1px solid var(--card-border);
       display: flex; gap: 0.5rem; overflow-x: auto;
@@ -642,28 +662,40 @@
     </nav>
 
     <main>
-      <!-- Student Tab 1: AI Recommender -->
+      <!-- Student Tab 1: AI Career Assistant (RAG + LangGraph Agent) -->
       <div id="chatTab" class="tab-content active">
         <div class="chat-layout">
           <div class="chat-container">
+            <div style="padding: 0.65rem 1.1rem; background: #f8fafc; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span class="badge badge-primary">🤖 Agentic AI + RAG</span>
+                <span id="aiAssistantStatusHint" style="font-size: 0.76rem; color: var(--text-muted);">Multi-turn assistant powered by LangGraph, ChromaDB &amp; Matching Engine</span>
+              </div>
+              <select id="aiTargetInternshipSelect" class="select-filter" style="font-size: 0.78rem; padding: 0.3rem 0.6rem; max-width: 250px;">
+                <option value="">Target internship (optional)...</option>
+              </select>
+            </div>
             <div id="chatMessages" class="chat-messages">
               <div class="message-row ai">
                 <div class="message-avatar">AI</div>
                 <div class="message-bubble">
-                  <strong>Welcome to your personal Student Portal!</strong><br>
-                  Ask me for internship recommendations, skill advice, or apply directly to matching roles.
+                  <strong>Welcome to your AI Career Assistant!</strong><br>
+                  Ask me to find your top internship matches, analyze your resume, build a skill-gap learning roadmap, explain why you fit a role, or check your application status.
                 </div>
               </div>
             </div>
             <div class="chat-quick-actions">
-              <button class="quick-chip" onclick="sendQuickPrompt('Recommend internships for my profile')">✨ Top matches for me</button>
-              <button class="quick-chip" onclick="sendQuickPrompt('What internships are available?')">📋 List available internships</button>
-              <button class="quick-chip" onclick="sendQuickPrompt('What skills should I learn next?')">🎯 Skills to learn next</button>
-              <button class="quick-chip" onclick="sendQuickPrompt('reset')">🔄 Reset Chat</button>
+              <button type="button" class="quick-chip" onclick="sendQuickPrompt('Find the best internships for me.')">✨ Best matches for me</button>
+              <button type="button" class="quick-chip" onclick="sendQuickPrompt('What skills should I learn to become eligible for a machine learning internship?')">🎯 ML Skill Roadmap</button>
+              <button type="button" class="quick-chip" onclick="sendQuickPrompt('Analyze my resume and suggest improvements.')">📝 Analyze my resume</button>
+              <button type="button" class="quick-chip" onclick="askWhySuitable()">🔍 Why am I suitable?</button>
+              <button type="button" class="quick-chip" onclick="sendQuickPrompt('What is the status of my applications?')">📊 My applications</button>
+              <button type="button" class="quick-chip" onclick="sendQuickPrompt('I want to become a data scientist. What should I learn?')">🧭 Data Scientist plan</button>
+              <button type="button" class="quick-chip" onclick="sendQuickPrompt('reset')">🔄 Reset</button>
             </div>
             <form class="chat-input-bar" onsubmit="handleChatSubmit(event)">
-              <input id="chatInput" type="text" class="chat-input" placeholder="Ask about internships or type 'Apply to ...'">
-              <button type="submit" class="btn btn-primary">Send</button>
+              <input id="chatInput" type="text" class="chat-input" placeholder="Ask about internships, resume improvements, skill roadmaps, or applications...">
+              <button id="chatSendBtn" type="submit" class="btn btn-primary">Send</button>
             </form>
           </div>
 
@@ -681,10 +713,12 @@
             </div>
 
             <div class="card" style="padding: 1.25rem;">
-              <h3 style="font-size: 0.92rem; font-weight: 700; color: #1e1b4b; margin-bottom: 0.5rem;">📄 Quick Resume Extractor</h3>
-              <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.75rem;">Paste resume text to extract skills and get instant matches:</p>
-              <textarea id="quickResumeText" class="form-textarea" placeholder="Paste resume excerpt..." style="font-size: 0.8rem;"></textarea>
-              <button class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 0.5rem;" onclick="parseQuickResume()">Auto-Extract & Match</button>
+              <h3 style="font-size: 0.92rem; font-weight: 700; color: #1e1b4b; margin-bottom: 0.45rem;">📄 AI Resume Analyzer &amp; Upload</h3>
+              <p style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.65rem;">Upload a PDF/TXT/MD resume or paste text for AI critique &amp; skill extraction:</p>
+              <input id="resumeFileInput" type="file" accept=".txt,.md,.pdf" class="form-input" style="font-size: 0.76rem; padding: 0.35rem; margin-bottom: 0.5rem;">
+              <button type="button" class="btn btn-primary btn-sm" style="width: 100%; margin-bottom: 0.65rem;" onclick="uploadAndAnalyzeResumeFile()">Upload &amp; Analyze File</button>
+              <textarea id="quickResumeText" class="form-textarea" placeholder="Or paste resume text here..." style="font-size: 0.8rem;"></textarea>
+              <button type="button" class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 0.5rem;" onclick="parseQuickResume()">Analyze Pasted Resume</button>
             </div>
           </div>
         </div>
@@ -1463,6 +1497,84 @@
         return { ok: true, json: async () => ({ skills: found, major: text.includes("cse") ? "Computer Science and Engineering" : null, degree: "B.Tech", year: 3 }) };
       }
 
+      // Agentic AI & RAG endpoints (client-side preview fallback when FastAPI backend is offline)
+      if (endpoint.startsWith('/ai/') && method === 'POST') {
+        if (!actor) return mockErr(401, 'Authentication required');
+        const st = localDB.students.find(x => x.id === actor.user_id);
+        const targetId = body.internship_id ? parseInt(body.internship_id) : null;
+        const recs = st
+          ? (targetId
+              ? localDB.internships.filter(i => i.id === targetId).map(i => scoreStudentInternship(st, i))
+              : localDB.internships.map(i => scoreStudentInternship(st, i)).sort((a, b) => b.score - a.score).slice(0, 5))
+          : [];
+        const sSkills = (st?.skills || []).map(x => x.toLowerCase());
+        const gapMap = {};
+        localDB.internships.forEach(item => {
+          (item.required_skills || []).forEach(sk => {
+            if (!sSkills.includes(sk.toLowerCase())) {
+              if (!gapMap[sk]) gapMap[sk] = { skill: sk, demand_count: 0, internships: [], potential_boost: 0.15 };
+              gapMap[sk].demand_count++;
+              gapMap[sk].internships.push(item.title);
+            }
+          });
+        });
+        const recSkills = Object.values(gapMap).sort((a, b) => b.demand_count - a.demand_count).slice(0, 5);
+        const myApps = st ? localDB.applications.filter(a => a.student_id === st.id).map(mockEnrichApp) : [];
+
+        if (endpoint === '/ai/resume/upload-analyze' || endpoint === '/ai/resume/analyze') {
+          const reply = st
+            ? `[Offline Demo Preview — Connect FastAPI + GROQ_API_KEY for full LangGraph & ChromaDB RAG analysis]\n\nBased on ${st.name}'s current skills (${(st.skills || []).join(', ') || 'none listed'}): top matching role is ${recs[0] ? recs[0].title + ' (' + Math.round(recs[0].score * 100) + '% match)' : 'N/A'}. Consider adding missing high-demand skills: ${recSkills.slice(0, 3).map(r => r.skill).join(', ') || 'none'}.`
+            : 'Resume analysis requires a student account.';
+          return {
+            ok: true,
+            json: async () => ({
+              session_id: 'demo-ai',
+              reply,
+              configured: false,
+              tool_trace: [{ tool: 'matching_engine_tool', summary: 'Client-side demo scoring' }],
+              recommendations: recs.slice(0, 3),
+              skill_gap: { student_id: st?.id, current_skills: st?.skills || [], recommended_skills: recSkills },
+              sources: [],
+              applications: myApps
+            })
+          };
+        }
+
+        const msg = (body.message || '').toLowerCase();
+        let reply = `[Offline Demo Preview — Connect FastAPI + GROQ_API_KEY for live RAG + LangGraph agent]\n\n`;
+        if (msg.includes('status') || msg.includes('application')) {
+          reply += myApps.length
+            ? myApps.map(a => `• ${a.internship_title} at ${a.company_name}: ${a.status.toUpperCase()}`).join('\n')
+            : 'You have not submitted any applications yet.';
+        } else if (msg.includes('skill') || msg.includes('learn') || msg.includes('roadmap') || msg.includes('data scientist')) {
+          reply += recSkills.length
+            ? `Priority missing skills to unlock more internships:\n` + recSkills.map((g, idx) => `${idx + 1}. ${g.skill} (needed in ${g.demand_count} role(s))`).join('\n')
+            : 'Your profile already covers key required skills!';
+        } else if (msg.includes('resume') || msg.includes('analyze')) {
+          reply += `Your resume lists ${(st?.skills || []).length} skills. Top fit: ${recs[0]?.title || 'N/A'}. Focus on adding ${recSkills.slice(0, 3).map(g => g.skill).join(', ') || 'project metrics'}.`;
+        } else {
+          reply += recs.length
+            ? `Top internship matches for ${st?.name || 'you'} (using 60% skill + 25% semantic + 15% academic weights):`
+            : 'Add skills or connect the FastAPI backend to evaluate matches.';
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            session_id: body.session_id || 'demo-ai',
+            reply,
+            configured: false,
+            tool_trace: [
+              { tool: 'student_profile_tool', summary: 'Loaded demo student profile' },
+              { tool: 'matching_engine_tool', summary: 'Scored internships locally' }
+            ],
+            recommendations: recs,
+            skill_gap: { student_id: st?.id, current_skills: st?.skills || [], recommended_skills: recSkills },
+            sources: [],
+            applications: myApps
+          })
+        };
+      }
+
       return { ok: true, json: async () => ({}) };
     }
 
@@ -1651,8 +1763,16 @@
       if (sRes.status === 401 || sRes.status === 403) return logout();
       activeStudent = await sRes.json();
       allInternships = await iRes.json();
+      populateAiTargetInternships();
       updateSideProfile();
       showStudentTab('chatTab', document.querySelector('#studentNav .nav-tab-btn'));
+    }
+
+    function populateAiTargetInternships() {
+      const sel = document.getElementById('aiTargetInternshipSelect');
+      if (!sel) return;
+      const opts = (allInternships || []).map(i => `<option value="${i.id}">${escapeHtml(i.title)} (${escapeHtml(i.company_name)})</option>`).join('');
+      sel.innerHTML = `<option value="">Target internship (optional)...</option>` + opts;
     }
 
     function showStudentTab(tabId, btn) {
@@ -1678,28 +1798,77 @@
         : '<span class="badge badge-neutral">No skills listed</span>';
     }
 
+    function appendLoadingBubble() {
+      const container = document.getElementById('chatMessages');
+      const row = document.createElement('div');
+      row.className = 'message-row ai';
+      row.id = 'aiLoadingRow';
+      row.innerHTML = `<div class="message-avatar">AI</div><div class="message-bubble"><span class="ai-loading-pill">⏳ Running tools &amp; RAG retrieval...</span></div>`;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+      return row;
+    }
+
     async function handleChatSubmit(e) {
       e.preventDefault();
       const input = document.getElementById('chatInput');
+      const sendBtn = document.getElementById('chatSendBtn');
       const message = input.value.trim();
       if (!message) return;
       input.value = '';
       appendChatMessage('user', message);
 
-      const res = await apiRequest('/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message, student_id: activeStudent.id, session_id: currentSessionId })
-      });
-      const data = await res.json();
-      currentSessionId = data.session_id;
-      appendAiMessage(data);
-      if (data.application) showToast(`Applied to ${data.application.internship_title}!`);
+      const targetVal = document.getElementById('aiTargetInternshipSelect')?.value;
+      const internshipId = targetVal ? parseInt(targetVal) : null;
+      const loadingRow = appendLoadingBubble();
+      if (sendBtn) sendBtn.disabled = true;
+
+      try {
+        const res = await apiRequest('/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message,
+            session_id: currentSessionId,
+            internship_id: internshipId
+          })
+        });
+        const data = await res.json();
+        loadingRow.remove();
+        if (!res.ok) {
+          appendAiError(data.detail || 'AI assistant encountered an error.');
+          return;
+        }
+        currentSessionId = data.session_id || currentSessionId;
+        appendAiMessage(data);
+      } catch (err) {
+        loadingRow.remove();
+        appendAiError('Unable to reach the AI assistant backend.');
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+      }
     }
 
     function sendQuickPrompt(text) {
       document.getElementById('chatInput').value = text;
       handleChatSubmit(new Event('submit'));
+    }
+
+    function askWhySuitable() {
+      const sel = document.getElementById('aiTargetInternshipSelect');
+      if (sel && !sel.value && allInternships.length > 0) {
+        sel.value = String(allInternships[0].id);
+      }
+      const label = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].text : 'this internship';
+      sendQuickPrompt(`Why am I suitable for ${label}?`);
+    }
+
+    function analyzeInternshipSuitability(internshipId) {
+      const sel = document.getElementById('aiTargetInternshipSelect');
+      if (sel) sel.value = String(internshipId);
+      const navBtns = document.querySelectorAll('#studentNav .nav-tab-btn');
+      showStudentTab('chatTab', navBtns[0]);
+      askWhySuitable();
     }
 
     function appendChatMessage(sender, text) {
@@ -1711,10 +1880,25 @@
       container.scrollTop = container.scrollHeight;
     }
 
+    function appendAiError(detail) {
+      const container = document.getElementById('chatMessages');
+      const row = document.createElement('div');
+      row.className = 'message-row ai';
+      row.innerHTML = `<div class="message-avatar">AI</div><div class="message-bubble"><div class="ai-error-box">⚠️ ${escapeHtml(detail)}</div></div>`;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+    }
+
     function appendAiMessage(data) {
       const container = document.getElementById('chatMessages');
       const row = document.createElement('div');
       row.className = 'message-row ai';
+
+      let toolsHtml = '';
+      if (data.tool_trace && data.tool_trace.length > 0) {
+        toolsHtml = `<div class="ai-tools-row">${data.tool_trace.map(t => `<span class="tool-pill">⚙ ${escapeHtml(t.tool)}</span>`).join('')}</div>`;
+      }
+
       let cardsHtml = '';
       if (data.recommendations && data.recommendations.length > 0) {
         cardsHtml = data.recommendations.map(m => `
@@ -1723,9 +1907,14 @@
               <div><div class="match-title">${escapeHtml(m.title)}</div><div class="match-company">${escapeHtml(m.company)} • ${escapeHtml(m.location || 'Remote')}</div></div>
               <div class="match-score-badge">${Math.round(m.score * 100)}% Match</div>
             </div>
+            <div class="match-score-breakdown">
+              <span>Skills: <strong>${Math.round((m.skill_score || 0) * 100)}%</strong></span>
+              <span>Semantic: <strong>${Math.round((m.semantic_score || 0) * 100)}%</strong></span>
+              <span>Academic: <strong>${Math.round((m.academic_score || 0) * 100)}%</strong></span>
+            </div>
             <div class="match-skills-row">
-              ${m.matched_skills.map(s => `<span class="skill-tag matched">✓ ${escapeHtml(s)}</span>`).join('')}
-              ${m.missing_skills.map(s => `<span class="skill-tag missing">✗ ${escapeHtml(s)}</span>`).join('')}
+              ${(m.matched_skills || []).map(s => `<span class="skill-tag matched">✓ ${escapeHtml(s)}</span>`).join('')}
+              ${(m.missing_skills || []).map(s => `<span class="skill-tag missing">✗ ${escapeHtml(s)}</span>`).join('')}
             </div>
             <div style="display: flex; justify-content: flex-end;">
               <button class="btn btn-primary btn-sm" onclick="applyDirectly(${m.internship_id})">Apply Now</button>
@@ -1733,7 +1922,30 @@
           </div>
         `).join('');
       }
-      row.innerHTML = `<div class="message-avatar">AI</div><div class="message-bubble"><div>${escapeHtml(data.reply).replace(/\n/g, '<br>')}</div>${cardsHtml}</div>`;
+
+      let gapHtml = '';
+      if (data.skill_gap && data.skill_gap.recommended_skills && data.skill_gap.recommended_skills.length > 0) {
+        gapHtml = `
+          <div class="rag-sources-box" style="background: #eef2ff; border-color: #c7d2fe;">
+            <strong>🎯 Missing Skills &amp; Impact:</strong>
+            <div class="match-skills-row" style="margin-top: 0.4rem;">
+              ${data.skill_gap.recommended_skills.map(g => `<span class="skill-tag missing">${escapeHtml(g.skill)} (+${Math.round((g.potential_boost || 0) * 100)}%)</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      let sourcesHtml = '';
+      if (data.sources && data.sources.length > 0) {
+        sourcesHtml = `
+          <div class="rag-sources-box">
+            <strong>📚 Grounded RAG Sources:</strong>
+            ${data.sources.map(s => `<div class="rag-source-item">[Source ${s.source_number}] <strong>${escapeHtml(s.title)}</strong> (${escapeHtml(s.doc_type)}) • score ${s.score}</div>`).join('')}
+          </div>
+        `;
+      }
+
+      row.innerHTML = `<div class="message-avatar">AI</div><div class="message-bubble"><div>${escapeHtml(data.reply).replace(/\n/g, '<br>')}</div>${toolsHtml}${cardsHtml}${gapHtml}${sourcesHtml}</div>`;
       container.appendChild(row);
       container.scrollTop = container.scrollHeight;
     }
@@ -1741,9 +1953,70 @@
     async function parseQuickResume() {
       const text = document.getElementById('quickResumeText').value.trim();
       if (!text) return showToast("Paste resume text first");
-      const res = await apiRequest('/skills/extract', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-      const data = await res.json();
-      sendQuickPrompt(`Here is my background: Major: ${data.major || activeStudent.major || 'CSE'}. Skills: ${data.skills.join(', ')}.`);
+      appendChatMessage('user', 'Analyze my pasted resume and suggest improvements.');
+      const loadingRow = appendLoadingBubble();
+      try {
+        const res = await apiRequest('/ai/resume/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ resume_text: text, auto_update_profile: true })
+        });
+        const data = await res.json();
+        loadingRow.remove();
+        if (!res.ok) return appendAiError(data.detail || 'Resume analysis failed.');
+        appendAiMessage(data);
+        const refreshed = await apiRequest(`/students/${activeStudent.id}`);
+        if (refreshed.ok) {
+          activeStudent = await refreshed.json();
+          updateSideProfile();
+        }
+        showToast('Resume analyzed & profile updated!');
+      } catch (err) {
+        loadingRow.remove();
+        appendAiError('Failed to analyze pasted resume.');
+      }
+    }
+
+    async function uploadAndAnalyzeResumeFile() {
+      const fileInput = document.getElementById('resumeFileInput');
+      if (!fileInput || !fileInput.files || !fileInput.files.length) {
+        return showToast('Choose a .txt, .md, or .pdf resume file first');
+      }
+      const file = fileInput.files[0];
+      appendChatMessage('user', `Uploaded resume file "${file.name}" for AI analysis.`);
+      const loadingRow = appendLoadingBubble();
+
+      try {
+        if (!isLiveBackend) {
+          const text = await file.text();
+          loadingRow.remove();
+          document.getElementById('quickResumeText').value = text.slice(0, 4000);
+          return parseQuickResume();
+        }
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('auto_update_profile', 'true');
+        const headers = {};
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+        const res = await fetch((apiBase || '') + '/ai/resume/upload-analyze', {
+          method: 'POST',
+          headers,
+          body: formData
+        });
+        const data = await res.json();
+        loadingRow.remove();
+        if (!res.ok) return appendAiError(data.detail || 'File upload analysis failed.');
+        appendAiMessage(data);
+        const refreshed = await apiRequest(`/students/${activeStudent.id}`);
+        if (refreshed.ok) {
+          activeStudent = await refreshed.json();
+          updateSideProfile();
+        }
+        showToast('Resume file analyzed & profile updated!');
+      } catch (err) {
+        loadingRow.remove();
+        appendAiError('Could not upload and analyze the resume file.');
+      }
     }
 
     async function renderInternships() {
@@ -1774,7 +2047,8 @@
                 ${missing.map(s => `<span class="skill-tag missing">✗ ${escapeHtml(s)}</span>`).join('')}
               </div>
             </div>
-            <div style="display: flex; justify-content: flex-end; border-top: 1px solid #f1f5f9; padding-top: 0.75rem;">
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; border-top: 1px solid #f1f5f9; padding-top: 0.75rem;">
+              <button class="btn btn-secondary btn-sm" onclick="analyzeInternshipSuitability(${item.id})">🔍 Why I Fit</button>
               <button class="btn btn-primary btn-sm" onclick="applyDirectly(${item.id})">Quick Apply</button>
             </div>
           </div>

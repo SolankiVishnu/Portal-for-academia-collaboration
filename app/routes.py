@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -33,7 +33,12 @@ from app.matching import (
     internship_document,
 )
 from app.models import Application, Company, Internship, Student
+from app.rag.document_loader import extract_text_from_upload
 from app.schemas import (
+    AiChatRequest,
+    AiChatResponse,
+    AiRecommendationRequest,
+    AiSkillGapRequest,
     ApplicationCreate,
     ApplicationOut,
     ApplicationUpdate,
@@ -49,8 +54,12 @@ from app.schemas import (
     InternshipOut,
     InternshipUpdate,
     LoginRequest,
+    RagQueryRequest,
+    RagQueryResponse,
+    RagReindexResponse,
     RecommendationOut,
     RecruiterShortlistRequest,
+    ResumeAnalyzeRequest,
     ResumeUploadRequest,
     SkillAnalyticsOut,
     SkillExtractionRequest,
@@ -61,6 +70,7 @@ from app.schemas import (
     StudentSkillGapOut,
     StudentUpdate,
 )
+from app.security import log_ai_event, rate_limited_user
 from app.taxonomy import (
     canonicalize_major,
     extract_degree,
@@ -101,6 +111,38 @@ def get_db(request: Request):
         yield db
     finally:
         db.close()
+
+
+def _rag_retriever(request: Request):
+    return getattr(request.app.state, "rag_retriever", None)
+
+
+def _ensure_rag_indexed(request: Request, db: Session) -> None:
+    retriever = _rag_retriever(request)
+    if retriever is not None and retriever.vector_store.count() == 0:
+        retriever.sync_all(db)
+
+
+def _sync_rag_if_active(request: Request, action) -> None:
+    retriever = _rag_retriever(request)
+    if retriever is None:
+        return
+    try:
+        if retriever.vector_store.count() > 0:
+            action(retriever)
+    except Exception:
+        # Keep primary relational CRUD resilient if offline embedding model is not loaded yet.
+        pass
+
+
+def _delete_rag_record(request: Request, doc_id: str) -> None:
+    retriever = _rag_retriever(request)
+    if retriever is None:
+        return
+    try:
+        retriever.delete_record(doc_id)
+    except Exception:
+        pass
 
 
 def _student_or_404(db: Session, student_id: int) -> Student:
@@ -228,7 +270,7 @@ def health():
 
 
 @router.post("/auth/student/register", response_model=AuthResponse, status_code=201)
-def register_student(payload: StudentRegisterRequest, db: Session = Depends(get_db)):
+def register_student(payload: StudentRegisterRequest, request: Request, db: Session = Depends(get_db)):
     student = Student(
         name=payload.name.strip(),
         email=payload.email,
@@ -248,6 +290,7 @@ def register_student(payload: StudentRegisterRequest, db: Session = Depends(get_
         db.rollback()
         raise HTTPException(status_code=409, detail="A student with this email already exists")
     db.refresh(student)
+    _sync_rag_if_active(request, lambda r: r.sync_student(student))
     token = create_access_token(student.id, "student", student.email, student.name)
     return AuthResponse(
         access_token=token,
@@ -276,7 +319,7 @@ def login_student(payload: LoginRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/auth/company/register", response_model=AuthResponse, status_code=201)
-def register_company(payload: CompanyRegisterRequest, db: Session = Depends(get_db)):
+def register_company(payload: CompanyRegisterRequest, request: Request, db: Session = Depends(get_db)):
     company = Company(
         name=payload.name.strip(),
         email=payload.email,
@@ -291,6 +334,7 @@ def register_company(payload: CompanyRegisterRequest, db: Session = Depends(get_
         db.rollback()
         raise HTTPException(status_code=409, detail="A company with this name or email already exists")
     db.refresh(company)
+    _sync_rag_if_active(request, lambda r: r.sync_company(company))
     token = create_access_token(company.id, "company", company.email, company.name)
     return AuthResponse(
         access_token=token,
@@ -344,7 +388,7 @@ def auth_me(user: AuthUser = Depends(require_user), db: Session = Depends(get_db
 
 
 @router.post("/students", response_model=StudentOut, status_code=201)
-def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
+def create_student(payload: StudentCreate, request: Request, db: Session = Depends(get_db)):
     student = Student(
         name=payload.name.strip(),
         email=payload.email,
@@ -364,6 +408,7 @@ def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=409, detail="A student with this email already exists")
     db.refresh(student)
+    _sync_rag_if_active(request, lambda r: r.sync_student(student))
     return student
 
 
@@ -404,13 +449,18 @@ def get_student(
 @router.delete("/students/{student_id}", status_code=204)
 def delete_student(
     student_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
     _ensure_student_owner(user, student_id)
     student = _student_or_404(db, student_id)
+    app_ids = [app.id for app in student.applications]
     db.delete(student)
     db.commit()
+    _delete_rag_record(request, f"student:{student_id}")
+    for app_id in app_ids:
+        _delete_rag_record(request, f"application:{app_id}")
     return Response(status_code=204)
 
 
@@ -418,6 +468,7 @@ def delete_student(
 def update_student(
     student_id: int,
     payload: StudentUpdate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -442,6 +493,7 @@ def update_student(
         student.gpa = changes["gpa"]
     db.commit()
     db.refresh(student)
+    _sync_rag_if_active(request, lambda r: r.sync_student(student))
     return student
 
 
@@ -462,6 +514,7 @@ def recommend_for_student(
 @router.post("/companies", response_model=CompanyOut, status_code=201)
 def create_company(
     payload: CompanyCreate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -482,6 +535,7 @@ def create_company(
         db.rollback()
         raise HTTPException(status_code=409, detail="A company with this name already exists")
     db.refresh(company)
+    _sync_rag_if_active(request, lambda r: r.sync_company(company))
     return company
 
 
@@ -502,6 +556,7 @@ def get_company(company_id: int, db: Session = Depends(get_db)):
 def update_company(
     company_id: int,
     payload: CompanyUpdate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -522,12 +577,14 @@ def update_company(
         db.rollback()
         raise HTTPException(status_code=409, detail="A company with this name already exists")
     db.refresh(company)
+    _sync_rag_if_active(request, lambda r: r.sync_company(company))
     return company
 
 
 @router.delete("/companies/{company_id}", status_code=204)
 def delete_company(
     company_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -535,14 +592,19 @@ def delete_company(
     company = db.get(Company, company_id)
     if company is None:
         raise HTTPException(status_code=404, detail="Company not found")
+    internship_ids = [i.id for i in company.internships]
     db.delete(company)
     db.commit()
+    _delete_rag_record(request, f"company:{company_id}")
+    for iid in internship_ids:
+        _delete_rag_record(request, f"internship:{iid}")
     return Response(status_code=204)
 
 
 @router.post("/internships", response_model=InternshipOut, status_code=201)
 def create_internship(
     payload: InternshipCreate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -565,7 +627,9 @@ def create_internship(
     db.add(internship)
     db.commit()
     db.refresh(internship)
-    return _internship_or_404(db, internship.id)
+    loaded = _internship_or_404(db, internship.id)
+    _sync_rag_if_active(request, lambda r: r.sync_internship(loaded))
+    return loaded
 
 
 @router.get("/internships", response_model=list[InternshipOut])
@@ -600,6 +664,7 @@ def get_internship(internship_id: int, db: Session = Depends(get_db)):
 def update_internship(
     internship_id: int,
     payload: InternshipUpdate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -628,19 +693,26 @@ def update_internship(
         internship.openings = changes["openings"]
     db.commit()
     db.refresh(internship)
-    return _internship_or_404(db, internship.id)
+    loaded = _internship_or_404(db, internship.id)
+    _sync_rag_if_active(request, lambda r: r.sync_internship(loaded))
+    return loaded
 
 
 @router.delete("/internships/{internship_id}", status_code=204)
 def delete_internship(
     internship_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
     internship = _internship_or_404(db, internship_id)
     _ensure_company_owner(user, internship.company_id)
+    app_ids = [app.id for app in internship.applications]
     db.delete(internship)
     db.commit()
+    _delete_rag_record(request, f"internship:{internship_id}")
+    for app_id in app_ids:
+        _delete_rag_record(request, f"application:{app_id}")
     return Response(status_code=204)
 
 
@@ -661,7 +733,7 @@ def get_internship_candidates(
 
 
 @router.post("/chat", response_model=ChatResponse)
-def chat(payload: ChatRequest, db: Session = Depends(get_db)):
+def chat(payload: ChatRequest, request: Request, db: Session = Depends(get_db)):
     student = None
     if payload.student_id is not None:
         student = _student_or_404(db, payload.student_id)
@@ -711,6 +783,8 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
                 db.commit()
                 db.refresh(created)
                 created.internship = chosen
+                created.student = student
+                _sync_rag_if_active(request, lambda r: r.sync_application(created))
                 reply += f"\n\nI recorded your application to {chosen.title} at {chosen.company_name}."
                 application_out = _application_out(created)
 
@@ -726,6 +800,7 @@ def chat(payload: ChatRequest, db: Session = Depends(get_db)):
 @router.post("/applications", response_model=ApplicationOut, status_code=201)
 def create_application(
     payload: ApplicationCreate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -749,6 +824,7 @@ def create_application(
     db.refresh(application)
     application.internship = internship
     application.student = student
+    _sync_rag_if_active(request, lambda r: r.sync_application(application))
     return _application_out(application)
 
 
@@ -782,6 +858,7 @@ def list_applications(
 def update_application(
     application_id: int,
     payload: ApplicationUpdate,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -812,12 +889,14 @@ def update_application(
         application.note = payload.note.strip()
     db.commit()
     db.refresh(application)
+    _sync_rag_if_active(request, lambda r: r.sync_application(application))
     return _application_out(application)
 
 
 @router.post("/recruiter/shortlist", response_model=ApplicationOut)
 def recruiter_shortlist_student(
     payload: RecruiterShortlistRequest,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser = Depends(require_user),
 ):
@@ -845,6 +924,7 @@ def recruiter_shortlist_student(
             existing.note = payload.note.strip()
         db.commit()
         db.refresh(existing)
+        _sync_rag_if_active(request, lambda r: r.sync_application(existing))
         return _application_out(existing)
 
     created = Application(
@@ -858,12 +938,14 @@ def recruiter_shortlist_student(
     db.refresh(created)
     created.internship = internship
     created.student = student
+    _sync_rag_if_active(request, lambda r: r.sync_application(created))
     return _application_out(created)
 
 
 @router.delete("/applications/{application_id}", status_code=204)
 def delete_application(
     application_id: int,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -879,6 +961,7 @@ def delete_application(
                 raise HTTPException(status_code=403, detail="Not authorized")
     db.delete(application)
     db.commit()
+    _delete_rag_record(request, f"application:{application_id}")
     return Response(status_code=204)
 
 
@@ -927,6 +1010,7 @@ def extract_from_text(payload: SkillExtractionRequest):
 def upload_student_resume(
     student_id: int,
     payload: ResumeUploadRequest,
+    request: Request,
     db: Session = Depends(get_db),
     user: AuthUser | None = Depends(get_optional_user),
 ):
@@ -955,4 +1039,214 @@ def upload_student_resume(
                 student.year = year
     db.commit()
     db.refresh(student)
+    _sync_rag_if_active(request, lambda r: r.sync_student(student))
     return student
+
+
+# ---------------------------------------------------------------------------
+# Authenticated RAG & LangGraph Agentic AI Endpoints
+# ---------------------------------------------------------------------------
+
+
+def _apply_resume_update(student: Student, resume_text: str) -> None:
+    cleaned = resume_text.strip()
+    student.resume_text = cleaned
+    extracted_skills = extract_skills(cleaned)
+    current_skills = list(student.skills or [])
+    for skill in extracted_skills:
+        if skill not in current_skills:
+            current_skills.append(skill)
+    student.skills = current_skills
+    if not student.major:
+        major = extract_major(cleaned)
+        if major:
+            student.major = major
+    if not student.degree:
+        degree = extract_degree(cleaned)
+        if degree:
+            student.degree = degree
+    if student.year is None:
+        year = extract_year(cleaned)
+        if year:
+            student.year = year
+
+
+@router.post("/ai/rag/reindex", response_model=RagReindexResponse)
+def ai_rag_reindex(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    retriever = _rag_retriever(request)
+    if retriever is None:
+        raise HTTPException(status_code=503, detail="RAG retriever is not initialized")
+    indexed = retriever.sync_all(db, reset=True)
+    log_ai_event("rag_reindex", user, indexed_chunks=indexed)
+    return RagReindexResponse(indexed_chunks=indexed, total_chunks=retriever.vector_store.count())
+
+
+@router.post("/ai/rag/query", response_model=RagQueryResponse)
+def ai_rag_query(
+    payload: RagQueryRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    _ensure_rag_indexed(request, db)
+    rag_chain = getattr(request.app.state, "rag_chain", None)
+    if rag_chain is None:
+        raise HTTPException(status_code=503, detail="RAG pipeline is not initialized")
+    result = rag_chain.answer(
+        query=payload.query,
+        user=user,
+        top_k=payload.top_k,
+        doc_types=payload.doc_types,
+    )
+    log_ai_event("rag_query", user, top_k=payload.top_k, sources=len(result.sources), configured=result.configured)
+    return RagQueryResponse(**result.to_dict())
+
+
+@router.post("/ai/chat", response_model=AiChatResponse)
+def ai_agent_chat(
+    payload: AiChatRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    _ensure_rag_indexed(request, db)
+    agent_service = getattr(request.app.state, "agent_service", None)
+    if agent_service is None:
+        raise HTTPException(status_code=503, detail="Agent service is not initialized")
+    result = agent_service.chat(
+        db=db,
+        user=user,
+        message=payload.message,
+        session_id=payload.session_id,
+        selected_internship_id=payload.internship_id,
+    )
+    log_ai_event(
+        "ai_chat",
+        user,
+        tools=len(result.tool_trace),
+        recs=len(result.recommendations),
+        sources=len(result.sources),
+        configured=result.configured,
+    )
+    return AiChatResponse(**result.to_dict())
+
+
+@router.post("/ai/resume/analyze", response_model=AiChatResponse)
+def ai_analyze_resume(
+    payload: ResumeAnalyzeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="Resume self-analysis endpoint is restricted to authenticated students")
+    _ensure_rag_indexed(request, db)
+    student = _student_or_404(db, user.id)
+    if payload.resume_text and payload.auto_update_profile:
+        _apply_resume_update(student, payload.resume_text)
+        db.commit()
+        db.refresh(student)
+        _sync_rag_if_active(request, lambda r: r.sync_student(student))
+
+    agent_service = getattr(request.app.state, "agent_service", None)
+    if agent_service is None:
+        raise HTTPException(status_code=503, detail="Agent service is not initialized")
+    result = agent_service.analyze_resume(
+        db=db,
+        user=user,
+        resume_text=payload.resume_text,
+        target_role=payload.target_role,
+        internship_id=payload.internship_id,
+    )
+    log_ai_event("ai_resume_analyze", user, updated=payload.auto_update_profile, configured=result.configured)
+    return AiChatResponse(**result.to_dict())
+
+
+@router.post("/ai/resume/upload-analyze", response_model=AiChatResponse)
+async def ai_upload_and_analyze_resume(
+    request: Request,
+    file: UploadFile = File(...),
+    target_role: str = Form(default=""),
+    auto_update_profile: bool = Form(default=True),
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="Resume upload analysis is restricted to authenticated students")
+    settings = getattr(request.app.state, "settings", None)
+    max_bytes = settings.max_resume_upload_bytes if settings is not None else 2 * 1024 * 1024
+    raw_bytes = await file.read(max_bytes + 1)
+    try:
+        extracted_text = extract_text_from_upload(file.filename or "", raw_bytes, max_bytes=max_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    _ensure_rag_indexed(request, db)
+    student = _student_or_404(db, user.id)
+    if auto_update_profile:
+        _apply_resume_update(student, extracted_text)
+        db.commit()
+        db.refresh(student)
+        _sync_rag_if_active(request, lambda r: r.sync_student(student))
+
+    agent_service = getattr(request.app.state, "agent_service", None)
+    if agent_service is None:
+        raise HTTPException(status_code=503, detail="Agent service is not initialized")
+    result = agent_service.analyze_resume(
+        db=db,
+        user=user,
+        resume_text=extracted_text,
+        target_role=target_role,
+    )
+    log_ai_event("ai_resume_upload_analyze", user, updated=auto_update_profile, configured=result.configured)
+    return AiChatResponse(**result.to_dict())
+
+
+@router.post("/ai/skill-gap", response_model=AiChatResponse)
+def ai_skill_gap_roadmap(
+    payload: AiSkillGapRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="Personalized skill-gap roadmap endpoint is restricted to authenticated students")
+    _ensure_rag_indexed(request, db)
+    agent_service = getattr(request.app.state, "agent_service", None)
+    if agent_service is None:
+        raise HTTPException(status_code=503, detail="Agent service is not initialized")
+    result = agent_service.skill_gap_roadmap(
+        db=db,
+        user=user,
+        target_role=payload.target_role,
+        internship_id=payload.internship_id,
+    )
+    log_ai_event("ai_skill_gap", user, configured=result.configured)
+    return AiChatResponse(**result.to_dict())
+
+
+@router.post("/ai/recommendations", response_model=AiChatResponse)
+def ai_recommendations(
+    payload: AiRecommendationRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: AuthUser = Depends(rate_limited_user),
+):
+    if user.role != "student":
+        raise HTTPException(status_code=403, detail="AI recommendations endpoint is restricted to authenticated students")
+    _ensure_rag_indexed(request, db)
+    agent_service = getattr(request.app.state, "agent_service", None)
+    if agent_service is None:
+        raise HTTPException(status_code=503, detail="Agent service is not initialized")
+    result = agent_service.recommendations_with_explanation(
+        db=db,
+        user=user,
+        internship_id=payload.internship_id,
+        limit=payload.limit,
+    )
+    log_ai_event("ai_recommendations", user, recs=len(result.recommendations), configured=result.configured)
+    return AiChatResponse(**result.to_dict())

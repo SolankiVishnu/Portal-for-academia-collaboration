@@ -344,3 +344,70 @@ class RecruiterShortlistRequest(BaseModel):
         if cleaned not in allowed:
             raise ValueError(f"Status must be one of: {', '.join(sorted(allowed))}")
         return cleaned
+
+
+class ToolTraceOut(BaseModel):
+    tool: str
+    summary: str
+
+
+class RagSourceOut(BaseModel):
+    source_number: int
+    doc_id: str
+    doc_type: str
+    title: str
+    source: str
+    score: float
+    excerpt: str
+
+
+class AiChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    session_id: str | None = Field(default=None, max_length=64)
+    internship_id: int | None = None
+
+
+class AiChatResponse(BaseModel):
+    session_id: str
+    reply: str
+    configured: bool = True
+    tool_trace: list[ToolTraceOut] = Field(default_factory=list)
+    recommendations: list[RecommendationOut] = Field(default_factory=list)
+    skill_gap: dict | None = None
+    sources: list[RagSourceOut] = Field(default_factory=list)
+    applications: list[dict] = Field(default_factory=list)
+
+
+class RagQueryRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    top_k: int = Field(default=5, ge=1, le=10)
+    doc_types: list[str] | None = None
+
+
+class RagQueryResponse(BaseModel):
+    answer: str
+    sources: list[RagSourceOut] = Field(default_factory=list)
+    configured: bool = True
+
+
+class RagReindexResponse(BaseModel):
+    indexed_chunks: int
+    total_chunks: int
+
+
+class ResumeAnalyzeRequest(BaseModel):
+    resume_text: str | None = Field(default=None, max_length=25000)
+    target_role: str = Field(default="", max_length=200)
+    internship_id: int | None = None
+    auto_update_profile: bool = False
+
+
+class AiSkillGapRequest(BaseModel):
+    target_role: str = Field(default="", max_length=200)
+    internship_id: int | None = None
+
+
+class AiRecommendationRequest(BaseModel):
+    internship_id: int | None = None
+    limit: int = Field(default=5, ge=1, le=10)
+

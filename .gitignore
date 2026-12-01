@@ -4,6 +4,7 @@ __pycache__/
 venv/
 .env
 *.db
+chroma_db/
 .pytest_cache/
 .mypy_cache/
 .idea/
